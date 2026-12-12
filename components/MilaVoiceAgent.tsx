@@ -3,6 +3,7 @@
 import Script from "next/script";
 import { Mic, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
+import { useMode } from "@/context/ModeContext";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -425,6 +426,13 @@ function clickStartCall(widget: HTMLElement, startLabel: string) {
 }
 
 export function MilaVoiceFab() {
+  const { mode } = useMode();
+  const pathname = usePathname();
+  if (mode !== "adult" || pathname === "/kids" || pathname === "/play") return null;
+  return <AdultVoiceFab />;
+}
+
+function AdultVoiceFab() {
   const router = useRouter();
   const pathname = usePathname();
   const widgetRef = useRef<HTMLElement | null>(null);
@@ -482,7 +490,7 @@ export function MilaVoiceFab() {
   const enabled = loaded && requiredAccepted && consentsGiven;
   // With only the required terms accepted, the launcher still shows and asks
   // for the AI coach + voice consents inline instead of disappearing.
-  const launcherVisible = loaded && requiredAccepted && (pathname !== "/play" || callOpen);
+  const launcherVisible = loaded && requiredAccepted;
   const currentPage = pageLabels[pathname] ?? (pathname.replace("/", "") || "home dashboard");
 
   useEffect(() => {

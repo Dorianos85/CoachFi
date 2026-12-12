@@ -5,6 +5,7 @@ import { notFound, useParams } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Soundtrack } from "@/components/Soundtrack";
 import { Card, CardContent } from "@/components/ui/card";
 import { useLanguage } from "@/context/LanguageContext";
 import { stageLessons } from "@/data/stageLessons";
@@ -32,13 +33,17 @@ function StageLessonBody({ stage }: { stage: string }) {
 
   return (
     <section aria-labelledby="stage-lesson-title">
-      <p className="mb-3 text-sm font-black text-primary">{copy.stepLabel(stepIndex + 1, copy.steps.length)}</p>
+      <div className="mb-3 flex items-center justify-between gap-3 text-sm font-black text-primary">
+        <Link href="/learn">← {locale === "pl" ? "Lekcje" : "Lessons"}</Link>
+        <span>{copy.stepLabel(stepIndex + 1, copy.steps.length)}</span>
+        <Soundtrack kind="study" />
+      </div>
       <h1 id="stage-lesson-title" className="text-3xl font-black leading-tight text-text md:text-4xl">
         {copy.title}
       </h1>
       <Card className="mt-6 border-primary/15 bg-white">
         <CardContent className="p-5 md:p-6">
-          <h2 className="text-2xl font-black leading-tight text-text">{step.title}</h2>
+          <h2 aria-live="polite" className="text-2xl font-black leading-tight text-text">{step.title}</h2>
           <p className="mt-4 text-base font-semibold leading-7 text-text">{step.body}</p>
           <div className="mt-6">
             {isLast ? (
@@ -51,6 +56,9 @@ function StageLessonBody({ stage }: { stage: string }) {
               </Button>
             )}
           </div>
+          {stepIndex > 0 && <Button variant="outline" type="button" className="mt-3 w-full" onClick={() => setStepIndex(i => i - 1)}>
+            {locale === "pl" ? "Poprzedni krok" : "Previous step"}
+          </Button>}
         </CardContent>
       </Card>
     </section>

@@ -152,7 +152,7 @@ export default function CrisisPage() {
 
   return (
     <section aria-labelledby="crisis-title">
-      <SectionHeader eyebrow={copy.eyebrow} title={copy.title} description={copy.description} readText={voiceText} />
+      <SectionHeader id="crisis-title" eyebrow={copy.eyebrow} title={copy.title} description={copy.description} readText={voiceText} />
 
       {(region.region === "US" || locale !== "pl") && (
         <p className="mb-4 text-sm font-bold leading-6 text-muted">{copy.regionNotice}</p>

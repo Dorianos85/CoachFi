@@ -1,11 +1,12 @@
 .game {max-width:820px; margin:auto; font-weight:800; padding-bottom:40px}
-.top,.top button,.modal button,.controls,.controls button,.tip,.bonus,.stats div {display:flex; align-items:center; gap:8px}
+.top,.top > button,.modal button,.controls,.controls button,.tip,.bonus,.stats div {display:flex; align-items:center; gap:8px}
 .top {justify-content:space-between; margin-bottom:12px}
-.top h1 {font-size:clamp(23px,3vw,34px); font-weight:900; letter-spacing:-.04em}
-.top a,.top button,.bonus {font-size:14px; color:var(--cf-grape); min-height:44px}
+.top h1 {flex:1; font-size:clamp(20px,3vw,34px); line-height:1.04; font-weight:900; letter-spacing:-.04em; text-wrap:balance}
+.top a,.top > button,.bonus {display:flex;align-items:center;font-size:14px; color:var(--cf-grape); min-height:44px}
 .roster,.stats {display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:14px}
 .roster button,.frame {border:2px solid var(--cf-border-subtle); border-radius:22px; background:var(--cf-surface); box-shadow:0 4px 0 #35176518}
-.roster button {padding:8px 0; font-size:15px; font-weight:900}
+.roster button {position:relative; padding:8px 0; font-size:15px; font-weight:900; min-width:0}
+.medal {position:absolute; top:-7px; right:-3px; display:grid; place-items:center; width:24px; height:24px; color:#683404; background:#ffdf52; border:2px solid #783e07; border-radius:50%}
 .roster button[aria-pressed=true] {border-color:var(--cf-grape); background:var(--cf-area-learn); box-shadow:0 4px 0 var(--cf-grape)}
 .portrait {width:80%; height:clamp(53px,9vh,86px); margin:auto; filter:drop-shadow(0 3px 1px #431e3618)}
 .stats {grid-template-columns:repeat(3,1fr); margin:0; padding:9px 14px; font-size:14px}
@@ -13,11 +14,24 @@
 .stats svg {width:29px;height:29px}
 .stats b {white-space:nowrap; font-size:18px; font-weight:900}
 .frame {padding:0 9px; scroll-margin-top:104px}
+.meter {display:flex; align-items:center; gap:10px; font-size:13px; margin:0 4px 8px; line-height:1.2}
+.meter div {display:flex; gap:3px; flex:1}
+.meter i {flex:1; height:10px; background:#e2dcea; border-radius:6px; box-shadow:inset 0 2px #3214811c}
+.meter i[data-state=saved] {background:#0b9175}
+.meter i[data-state=held] {background:#ffcb4e}
+.stats div[data-urgent=true] {color:#991334; background:#ffe2dc; border-radius:16px}
+.game :is(a,button):focus-visible {outline:3px solid #7438b8; outline-offset:2px}
+.game .lane:focus-visible {outline-offset:-4px}
+.lane[aria-pressed=true] {background:linear-gradient(to top,#fff9 1%,#fff2 16%,transparent 75%);box-shadow:inset 0 -5px #6632c4}
+.saved {position:absolute;bottom:min(28%,107px);left:2%;background:#11674c;color:white;border:2px solid white;padding:2px 6px;font-size:14px;border-radius:20px;z-index:3;pointer-events:none}
+.home[data-return=true] {filter:drop-shadow(0 0 3px white) drop-shadow(0 0 6px #ffcd00)}
+.home[data-return=true]::before {content:"↓"; position:absolute; bottom:100%; left:50%; transform:translateX(-50%); background:#ffdc50;border:2px solid #5b361b;font-size:22px;line-height:26px;width:30px;text-align:center;border-radius:50%; color:#512711}
+.controls button[data-return=true] {background:#ffda4b;color:#38234d;box-shadow:0 3px #ab6515}
 .board {position:relative; isolation:isolate; overflow:hidden; width:100%; height:clamp(250px,45svh,410px); border-radius:16px; background:#b9e8ee; user-select:none}
 .scene,.modal,.board[data-rain=true]::after {position:absolute; inset:0}
 .board[data-rain=true]::after {content:""; pointer-events:none; background:repeating-linear-gradient(105deg,#28489d22 0 16px,#fff6 17px 18px); z-index:1}
 .player,.food,.home {position:absolute; transform:translateX(-50%); width:min(19%,100px); aspect-ratio:1; bottom:2%; filter:drop-shadow(0px 3px 1px #49231f40)}
-.player {z-index:2}
+.player {z-index:2;pointer-events:none}
 .player b {position:absolute; top:-7px; right:0; color:white; background:#5026a5; width:25px; height:25px; text-align:center; border-radius:50%}
 .home {left:10%; width:min(20%,118px)}
 .food {width:min(10%,47px); bottom:auto; transform:translate(-50%,-50%); filter:drop-shadow(0 0 3px white)}
@@ -28,7 +42,12 @@
 .modal p {font-size:14px; margin-top:7px; line-height:1.35}
 .modal button,.controls button {border-radius:24px; padding:10px 24px; justify-content:center; background:#5437ae; color:white; box-shadow:0 3px 0 #302365; min-height:46px; font-weight:900}
 .modal button {margin:14px auto 0}
-.tip {font-size:15px; padding:8px; line-height:1.3}
+.modal[data-won=true] {background:radial-gradient(ellipse at top,#fff1ad,#fffdf0 70%); padding:12px; max-height:98%; overflow:auto}
+.trophy {display:flex; justify-content:center; align-items:center; gap:10px; margin-bottom:5px}
+.trophy::before,.trophy::after {content:"✦"; color:#99530a;font-size:20px}
+.modal[data-won=true] button {margin-top:8px}
+.modal button.change {background:none; color:#4a248a; box-shadow:none; padding:3px 12px; min-height:44px; margin-top:4px; font-size:14px}
+.tip {font-size:15px; padding:8px; line-height:1.3; min-height:64px}
 .tip img {width:44px;height:44px}
 .controls {margin:0 auto 15px; justify-content:center}
 .controls button {touch-action:manipulation}
@@ -38,10 +57,12 @@
   .roster button {border-radius:14px; font-size:clamp(10px,2.95vw,14px)}
   .frame {padding:0 5px}
   .stats {gap:4px;padding:8px 0}
-  .stats span {position:absolute;clip-path:inset(50%);width:1px;height:1px}
+  .stats div {display:grid;grid-template-columns:auto auto;gap:0 4px;line-height:1.2}
+  .stats span {grid-row:1;grid-column:span 2;text-align:center;font-size:12px}
   .stats svg {width:24px;height:24px}
   .stats b {font-size:16px}
-  .controls button {flex:1; padding:8px; font-size:14px; white-space:nowrap}
+  .controls {gap:5px}
+  .controls button {flex:1; padding:8px 3px; min-width:44px; font-size:14px; white-space:nowrap}
   .controls button:nth-child(2) {flex:2}
   .tip {font-size:13px; padding:8px 2px}
   .board {height:clamp(235px,40svh,350px)}
@@ -49,7 +70,40 @@
   .modal strong {font-size:18px}
   .modal p {font-size:13px}
 }
+@media (max-width:370px) {
+  .roster {grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .roster button {display:flex;align-items:center;gap:3px;padding:4px;font-size:12px}
+  .portrait {width:33%;height:40px;margin:0}
+  .controls button {font-size:12px}
+  .tip img {width:36px;height:36px}
+  .modal {width:94%}
+  .top h1 {font-size:18px}
+}
+@media (max-height:520px) and (orientation:landscape) {
+  .game {max-width:660px}
+  .stats {padding:2px}
+  .stats div {display:flex;font-size:11px}
+  .stats svg {width:20px;height:20px}
+  .meter {margin-bottom:3px}
+  .board {height:clamp(170px,48svh,240px)}
+  .home,.player {max-width:60px}
+  .food {max-width:32px}
+  .tip {min-height:36px;padding:2px;font-size:12px}
+  .tip img {width:30px;height:30px}
+  .controls {margin-bottom:6px}
+  .modal[data-won=true] {padding:6px}
+  .modal strong {font-size:16px}
+  .modal p {margin-top:3px;font-size:12px}
+  .trophy {display:none}
+}
 @media(prefers-reduced-motion:no-preference) {
+  .trophy {animation:cheer .55s cubic-bezier(.15,1.65,.6,1)}
+  .saved {animation:rise .75s ease-out}
+  .meter i[data-state=saved] {animation:fill .3s ease-out}
+  .controls button:active,.modal button:active {transform:translateY(2px);box-shadow:none}
+  @keyframes cheer {from {transform:rotate(-15deg) scale(.3)}}
+  @keyframes rise {from {transform:translateY(18px);opacity:0}}
+  @keyframes fill {from {transform:scaleY(1.7)}}
   .player {transition:left .12s ease-out}
   .roster button:hover .portrait {transform:translateY(-3px) rotate(5deg)}
   .player b {animation:pop .25s ease-out}

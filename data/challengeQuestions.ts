@@ -272,36 +272,42 @@ export const challengeQuestions: ChallengeQuestion[] = [
   },
 ];
 
-export function getDailyQuestion(): ChallengeQuestion {
-  const start = new Date(new Date().getFullYear(), 0, 0);
-  const diff = Date.now() - start.getTime();
-  const dayOfYear = Math.floor(diff / 86_400_000);
+// Use local calendar dates for the question, reward and countdown. Subtract
+// calendar dates in UTC so a 23-hour DST day cannot repeat yesterday's quiz.
+function calendarDate(now: Date) {
+  return Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+}
+
+export function challengeDay(now = new Date()): string {
+  return new Date(calendarDate(now)).toISOString().slice(0, 10);
+}
+
+export function getDailyQuestion(now = new Date()): ChallengeQuestion {
+  const dayOfYear = (calendarDate(now) - Date.UTC(now.getFullYear(), 0, 0)) / 86_400_000;
   return challengeQuestions[dayOfYear % challengeQuestions.length];
 }
 
-export function getSecondsUntilMidnight(): number {
-  const now = new Date();
+export function getSecondsUntilMidnight(now = new Date()): number {
   const midnight = new Date(now);
   midnight.setHours(24, 0, 0, 0);
-  return Math.floor((midnight.getTime() - now.getTime()) / 1000);
+  return Math.ceil((midnight.getTime() - now.getTime()) / 1000);
 }
 
 const CHALLENGE_KEY = "coachfi-challenge";
 
-export function isChallengeCompletedToday(): boolean {
+export function isChallengeCompletedToday(now = new Date()): boolean {
   if (typeof window === "undefined") return false;
   try {
     const raw = localStorage.getItem(CHALLENGE_KEY);
     if (!raw) return false;
     const { date } = JSON.parse(raw) as { date: string };
-    return date === new Date().toISOString().split("T")[0];
+    return date === challengeDay(now);
   } catch {
     return false;
   }
 }
 
-export function markChallengeCompleted(): void {
+export function markChallengeCompleted(now = new Date()): void {
   if (typeof window === "undefined") return;
-  const today = new Date().toISOString().split("T")[0];
-  localStorage.setItem(CHALLENGE_KEY, JSON.stringify({ date: today }));
+  localStorage.setItem(CHALLENGE_KEY, JSON.stringify({ date: challengeDay(now) }));
 }

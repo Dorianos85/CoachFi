@@ -1,8 +1,9 @@
 .game {max-width:880px; margin:auto; padding-bottom:90px; font-weight:700}
 .tabs,.scores,.heading,.actions,.primary,.secondary,.options b,.summary span,.scores div {display:flex; align-items:center; gap:9px}
-.tabs {margin-bottom:14px; gap:6px}
-.tabs button {display:flex; align-items:center; justify-content:center; gap:6px; border-radius:28px; padding:10px 18px; min-height:44px; font-weight:900; color:var(--cf-text)}
-.tabs button[aria-current],.tabs button:hover {background:var(--cf-surface,white); box-shadow:0 2px 6px #38205618}
+.tabs {margin-bottom:14px; gap:6px; flex-wrap:wrap}
+.tabs > div {margin-left:auto}
+.tabs > button {display:flex; align-items:center; justify-content:center; gap:6px; border-radius:28px; padding:10px 18px; min-height:44px; font-weight:900; color:var(--cf-text)}
+.tabs > button[aria-current],.tabs > button:hover {background:var(--cf-surface,white); box-shadow:0 2px 6px #38205618}
 .intro {line-height:1.4; max-width:42ch}
 .panel {margin-top:14px; border-radius:24px; background:var(--cf-surface,white); border:1px solid var(--cf-border-subtle); padding:22px 28px; outline:none; scroll-margin-top:124px}
 .scores {display:grid; grid-template-columns:1fr 1fr}
@@ -28,7 +29,8 @@
 .summary span:last-child {justify-content:end; gap:4px}
 .actions {flex-wrap:wrap}
 @media (max-width:640px) {
-  .tabs button {font-size:13px; padding:6px 3px; flex:1; gap:4px}
+  .tabs > button {font-size:13px; padding:6px 3px; flex:1; gap:4px}
+  .tabs > button svg {display:none}
   .panel {padding:14px; scroll-margin-top:145px}
   .intro,.goal {font-size:13px}
   .scores div {font-size:13px; padding:9px; gap:5px; flex-wrap:wrap}

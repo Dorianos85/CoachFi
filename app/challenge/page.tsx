@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/context/LanguageContext";
 import { useStreak } from "@/context/StreakContext";
 import {
+  challengeDay,
   getDailyQuestion,
   getSecondsUntilMidnight,
   isChallengeCompletedToday,
@@ -49,6 +50,7 @@ export default function ChallengePage() {
   const { locale, t } = useLanguage();
   const { markActive } = useStreak();
 
+  const [day, setDay] = useState("");
   const [question, setQuestion] = useState<ChallengeQuestion | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [submitted, setSubmitted] = useState(false);
@@ -57,56 +59,84 @@ export default function ChallengePage() {
   const [tokenBalance, setTokenBalance] = useState(0);
 
   useEffect(() => {
-    const daily = getDailyQuestion();
-    const localized = getQuestionById(daily.id, locale);
-    setQuestion(
-      localized
-        ? {
-            ...daily,
-            question: localized.question,
-            answers: localized.answers,
-            explanation: localized.explanation,
-            reward: localized.reward,
-          }
-        : daily
-    );
-    setAlreadyDone(isChallengeCompletedToday());
-    setCountdown(getSecondsUntilMidnight());
-  }, [locale]);
+    function refresh() {
+      const now = new Date();
+      const today = challengeDay(now);
+      setCountdown(getSecondsUntilMidnight(now));
+      if (today !== day) {
+        setDay(today);
+        setSelected(null);
+        setSubmitted(false);
+        setTokenBalance(0);
+        setAlreadyDone(isChallengeCompletedToday(now));
+      }
+    }
+    function syncCompletion() {
+      refresh();
+      setAlreadyDone(isChallengeCompletedToday());
+    }
+    refresh();
+    const timer = window.setInterval(refresh, 1000);
+    document.addEventListener("visibilitychange", syncCompletion);
+    window.addEventListener("pageshow", syncCompletion);
+    window.addEventListener("storage", syncCompletion);
+    return () => {
+      window.clearInterval(timer);
+      document.removeEventListener("visibilitychange", syncCompletion);
+      window.removeEventListener("pageshow", syncCompletion);
+      window.removeEventListener("storage", syncCompletion);
+    };
+  }, [day]);
 
-  // countdown tick
   useEffect(() => {
-    if (countdown <= 0) return;
-    const id = setInterval(() => setCountdown((s) => Math.max(0, s - 1)), 1000);
-    return () => clearInterval(id);
-  }, [countdown]);
+    if (!day) return;
+    const daily = getDailyQuestion();
+    setQuestion(getQuestionById(daily.id, locale) ?? daily);
+    setSelected(null);
+    setSubmitted(false);
+    setAlreadyDone(isChallengeCompletedToday());
+  }, [day, locale]);
 
   function handleSubmit() {
-    if (!selected || !question) return;
-    setSubmitted(true);
-    const correct = selected === question.correctAnswer;
-    notifyCloud("challenge", {
-      questionId: question.id,
-      isCorrect: correct,
-      reward: correct ? question.reward : 0,
-    });
-    if (correct) {
-      // Persist to the real balance (localStorage + reward_ledger when signed in);
-      // tokenBalance below is only the "earned this session" display counter.
-      addTokens(question.reward, "Daily challenge", "daily_challenge");
-      setTokenBalance((b) => b + question.reward);
-      markChallengeCompleted();
-      setAlreadyDone(true);
-      markActive();
+    if (!selected || !question || submitted || alreadyDone) return;
+    function record(answer: string, current: ChallengeQuestion) {
+      // A stale tab can resume just before a delayed clock tick, or after
+      // another tab has already earned today's points.
+      const now = new Date();
+      if (challengeDay(now) !== day || current.id !== getDailyQuestion(now).id) return;
+      if (isChallengeCompletedToday(now)) {
+        setAlreadyDone(true);
+        return;
+      }
+      const correct = answer === current.correctAnswer;
+      setSubmitted(true);
+      if (correct) {
+        markChallengeCompleted(now);
+        addTokens(current.reward, "Daily challenge", "daily_challenge");
+        setTokenBalance(current.reward);
+        setAlreadyDone(true);
+        markActive();
+      }
+      notifyCloud("challenge", {
+        questionId: current.id,
+        isCorrect: correct,
+        reward: correct ? current.reward : 0,
+      });
+    }
+    if (navigator.locks) {
+      void navigator.locks.request("coachfi-challenge", () => record(selected, question));
+    } else {
+      record(selected, question);
     }
   }
 
   const isCorrect = submitted && selected === question?.correctAnswer;
-  const isWrong = submitted && selected !== question?.correctAnswer;
 
   return (
     <section aria-labelledby="challenge-title">
       <SectionHeader
+        id="challenge-title"
+        soundtrack="study"
         eyebrow={t.challenge.eyebrow}
         title={t.challenge.title}
         description={t.challenge.description}
@@ -141,6 +171,12 @@ export default function ChallengePage() {
             >
               <p className="text-4xl">🏆</p>
               <p className="mt-3 text-xl font-black text-text">{t.challenge.completedTitle}</p>
+              {isCorrect && question && (
+                <div role="status" className="mt-2">
+                  <p className="font-bold text-text">{t.challenge.correctBanner}</p>
+                  <p className="mt-2 text-sm text-muted">{question.explanation}</p>
+                </div>
+              )}
               <p className="mt-1 text-sm text-muted">{t.challenge.completedDesc}</p>
               <div className="mt-4 rounded-xl bg-white/70 px-4 py-3">
                 <p className="text-xs font-bold text-muted">{t.challenge.timerLabel}</p>
@@ -181,7 +217,9 @@ export default function ChallengePage() {
                     key={answer.id}
                     type="button"
                     whileTap={!submitted ? { scale: 0.98 } : {}}
-                    onClick={() => !submitted && setSelected(answer.id)}
+                    disabled={submitted}
+                    aria-pressed={isSelected}
+                    onClick={() => setSelected(answer.id)}
                     className={cn(
                       "w-full rounded-xl border-2 px-4 py-3.5 text-left text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                       !submitted && !isSelected && "border-primary/10 bg-white text-text hover:border-primary/30",

@@ -612,6 +612,7 @@ export default function PartnerPage() {
   return (
     <section aria-labelledby="partner-title">
       <SectionHeader
+        id="partner-title"
         eyebrow={copy.header.eyebrow}
         title={copy.header.title}
         description={copy.header.description}

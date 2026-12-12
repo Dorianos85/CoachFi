@@ -192,6 +192,7 @@ export default function AccessibilityPage() {
   return (
     <section aria-labelledby="accessibility-title">
       <SectionHeader
+        id="accessibility-title"
         eyebrow={copy.eyebrow}
         title={copy.title}
         description={copy.subtitle}

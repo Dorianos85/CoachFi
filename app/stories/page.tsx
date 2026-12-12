@@ -4,6 +4,7 @@ import { ArrowRight, Check, MessageCircle, RotateCcw, Smile, Wallet, Trophy, Mus
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { Stage } from "@/components/Stage";
+import { Soundtrack } from "@/components/Soundtrack";
 import stage from "@/components/Stage.module.css";
 import { VoiceButton } from "@/components/VoiceButton";
 import { useConsent } from "@/context/ConsentContext";
@@ -89,6 +90,7 @@ function Game({ lang }: { lang: "pl" | "en" }) {
             {wins.includes(i) && <span className="sr-only">{pl ? "Wygrana" : "Won"}</span>}
           </button>;
         })}
+        <Soundtrack kind="game" />
       </nav>
       <Stage scene={story.id} happy={feedback && (!complete || won)}>
         <span className={stage.eyebrow}>{pl ? "Gra z Milą" : "Play with Mila"} · {index+1} / {deck.length}</span>

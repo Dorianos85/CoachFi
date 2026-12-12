@@ -810,6 +810,7 @@ export default function RewardsPage() {
   return (
     <section aria-labelledby="rewards-title">
       <SectionHeader
+        id="rewards-title"
         eyebrow={t.rewards.eyebrow}
         title={t.rewards.title}
         description={t.rewards.description}

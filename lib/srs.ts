@@ -45,22 +45,43 @@ export function calculateNext(card: SRSCard, correct: boolean): SRSCard {
   if (interval > MAX_INTERVAL_DAYS) interval = MAX_INTERVAL_DAYS;
 
   const next = new Date();
-  next.setDate(next.getDate() + interval);
+  next.setUTCDate(next.getUTCDate() + interval);
 
   return { ...card, interval, repetitions, easeFactor, nextReview: next.toISOString().split("T")[0] };
+}
+
+function validCards(input: unknown): SRSCard[] {
+  if (!Array.isArray(input)) return [];
+  const cards = new Map<string, SRSCard>();
+  for (const card of input) {
+    if (!card || typeof card.id !== "string" || !card.id.trim()) continue;
+    if (!Number.isSafeInteger(card.interval) || card.interval < 0 ||
+        !Number.isSafeInteger(card.repetitions) || card.repetitions < 0 ||
+        !Number.isFinite(card.easeFactor) || card.easeFactor <= 0) continue;
+    if (typeof card.nextReview !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(card.nextReview)) continue;
+    const date = new Date(card.nextReview);
+    if (!Number.isFinite(date.getTime()) || !date.toISOString().startsWith(card.nextReview)) continue;
+    cards.set(card.id, card);
+  }
+  return [...cards.values()];
 }
 
 export function getAllCards(): SRSCard[] {
   if (typeof window === "undefined") return [];
   try {
     const raw = localStorage.getItem(SRS_KEY);
-    return raw ? (JSON.parse(raw) as SRSCard[]) : [];
+    return raw ? validCards(JSON.parse(raw)) : [];
   } catch { return []; }
 }
 
 export function saveCards(cards: SRSCard[]): void {
   if (typeof window === "undefined") return;
-  localStorage.setItem(SRS_KEY, JSON.stringify(cards));
+  try {
+    localStorage.setItem(SRS_KEY, JSON.stringify(validCards(cards)));
+  } catch {
+    // Storage may be disabled or full. Never push a stale snapshot as a new answer.
+    return;
+  }
   notifyCloud("srs");
   window.dispatchEvent(new Event("coachfi-learning"));
   persistLearningState("srs");
@@ -98,6 +119,8 @@ export function getDueCount(allIds: string[]): number {
 export function recordAnswer(id: string, correct: boolean): SRSCard {
   const cards = getAllCards();
   const existing = cards.find((c) => c.id === id) ?? newCard(id);
+  // Extra practice before the scheduled UTC day must not change mastery.
+  if (existing.nextReview > today()) return existing;
   const updated = calculateNext(existing, correct);
   saveCards([...cards.filter((c) => c.id !== id), updated]);
   return updated;

@@ -69,21 +69,24 @@ test.describe("on a phone", () => {
     await expect(bar).toBeVisible();
     await expect(bar).toHaveAttribute("data-theme", "kids");
     await expectActive(bar, "Kids mode");
-    await expect(page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link")).toHaveCount(1);
+    await expect(page.getByRole("navigation", { name: "Mobile navigation" })).toHaveCount(0);
 
     await bar.getByRole("button", { name: "Adult mode", exact: true }).click();
+    const dialog = page.getByRole("dialog", { name: "Who is using Coach FI?" });
+    await expect(dialog.getByRole("button", { name: "Enter Adult Mode" })).toBeDisabled();
+    await dialog.getByRole("checkbox").check();
+    await dialog.getByRole("button", { name: "Enter Adult Mode" }).click();
     await expect(page).toHaveURL(/:\d+\/$/);
-    await expectActive(bar, "Adult mode");
-    await expect(bar).not.toHaveAttribute("data-theme", /.+/);
+    await expect(bar).toHaveCount(0);
     expect(await storedMode(page)).toBe("adult");
     await expect(page.getByRole("navigation", { name: "Mobile navigation" }).getByRole("link")).toHaveCount(5);
 
     await page.reload();
-    await expectActive(modeBar(page), "Adult mode");
+    await expect(page.getByRole("navigation", { name: "Mobile navigation" })).toBeVisible();
     expect(await storedMode(page)).toBe("adult");
 
     await page.goto("/learn");
-    await expectActive(modeBar(page), "Adult mode");
+    await expect(page.getByRole("navigation", { name: "Mobile navigation" })).toBeVisible();
     expect(await storedMode(page)).toBe("adult");
   });
 
@@ -91,14 +94,15 @@ test.describe("on a phone", () => {
     await seed(page, "teen");
     await page.goto("/learn");
 
-    const bar = modeBar(page);
-    await expect(bar.getByRole("button")).toHaveCount(2);
-    await expect(bar.getByRole("button", { name: "Teen mode", exact: true })).toHaveCount(0);
-    await expectActive(bar, "Adult mode");
+    const nav = page.getByRole("navigation", { name: "Mobile navigation" });
+    await expect(nav).toBeVisible();
+    await expect(modeBar(page)).toHaveCount(0);
     expect(await storedMode(page)).toBe("adult");
 
-    await bar.getByRole("button", { name: "Kids mode", exact: true }).click();
+    await nav.locator('a[href="/kids"]').click();
     await expect(page).toHaveURL(/\/kids$/);
+    await expect(modeBar(page).getByRole("button")).toHaveCount(2);
+    await expectActive(modeBar(page), "Kids mode");
     expect(await storedMode(page)).toBe("kids");
 
     await page.reload();
@@ -115,15 +119,11 @@ test.describe("on a phone", () => {
     await expect(bar).toBeVisible();
     await expect(dock).not.toHaveAttribute("data-hidden");
 
-    // The bar sits above the mobile navigation, next to Mila's launcher, without covering either.
-    const nav = await page.getByRole("navigation", { name: "Mobile navigation" }).boundingBox();
+    // Kids only need the switcher. No redundant navigation or open AI launcher.
+    await expect(page.getByRole("navigation", { name: "Mobile navigation" })).toHaveCount(0);
     const barBox = await bar.boundingBox();
-    expect(barBox && nav && barBox.y + barBox.height <= nav.y).toBe(true);
-    const launcher = page.locator(".mila-launcher-dock button").first();
-    if (await launcher.isVisible()) {
-      const launcherBox = await launcher.boundingBox();
-      expect(barBox && launcherBox && barBox.x + barBox.width <= launcherBox.x).toBe(true);
-    }
+    expect(barBox && barBox.y + barBox.height <= PHONE.height).toBe(true);
+    await expect(page.locator(".mila-launcher-dock button")).toHaveCount(0);
 
     await page.mouse.move(195, 300);
     await page.mouse.wheel(0, 900);
@@ -132,7 +132,7 @@ test.describe("on a phone", () => {
 
     await page.mouse.wheel(0, -200);
     await expect(dock).not.toHaveAttribute("data-hidden");
-    await expect.poll(async () => (await bar.boundingBox())?.y ?? PHONE.height).toBeLessThan(PHONE.height - 100);
+    await expect.poll(async () => (await bar.boundingBox())?.y ?? PHONE.height).toBeLessThan(PHONE.height - 60);
 
     await page.mouse.wheel(0, 600);
     await expect(dock).toHaveAttribute("data-hidden", "true");

@@ -86,6 +86,7 @@ const inputClass =
   "min-h-12 rounded-input border-2 border-border bg-white px-3 text-text shadow-sm placeholder:text-muted/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary";
 
 type GateCopy = Record<
+  | "storageNotice"
   | "previewReady"
   | "previewBody"
   | "emailLabel"
@@ -110,7 +111,8 @@ type GateCopy = Record<
 const GATE_COPY: LocalizedMap<GateCopy> = {
   en: {
     previewReady: "Your preview diagnosis is ready",
-    previewBody: "Add your email to see your full score and family plan. We store only your email, language, consent choice and score range — never your amounts.",
+    storageNotice: "Calculating saves your score and all answers, including amounts, on this device. When signed in, they may also sync to your account. Email is sent separately when you unlock the plan.",
+    previewBody: "Enter your email for the full score and family plan. This form sends your email, language, marketing choice, score range and the name of this form. It excludes your amounts.",
     emailLabel: "Email",
     acceptTerms: "I accept the Terms and Privacy Policy and understand Coach FI is educational.",
     marketing: "I want educational launch emails. This consent is optional.",
@@ -130,7 +132,8 @@ const GATE_COPY: LocalizedMap<GateCopy> = {
   },
   pl: {
     previewReady: "Wstępna diagnoza jest gotowa",
-    previewBody: "Podaj email, aby zobaczyć pełny wynik i plan rodzinny. Zapisujemy tylko email, język, zgodę i przedział wyniku — nigdy Twoje kwoty.",
+    storageNotice: "Przy obliczaniu wyniku zapisujemy go wraz z odpowiedziami i kwotami na tym urządzeniu. Po zalogowaniu te dane mogą też trafić na Twoje konto. Adres e-mail wysyłamy osobno przy odblokowaniu planu.",
+    previewBody: "Podaj e-mail, aby zobaczyć pełny wynik i plan rodzinny. Formularz odblokowania wysyła adres e-mail, język, decyzję o zgodzie marketingowej, przedział wyniku i nazwę formularza. Nie wysyła kwot.",
     emailLabel: "Email",
     acceptTerms: "Akceptuję regulamin i politykę prywatności oraz rozumiem, że Coach FI ma charakter edukacyjny.",
     marketing: "Chcę otrzymywać edukacyjne materiały i informacje o premierze. To zgoda dobrowolna.",
@@ -150,7 +153,8 @@ const GATE_COPY: LocalizedMap<GateCopy> = {
   },
   es: {
     previewReady: "Tu diagnóstico preliminar está listo",
-    previewBody: "Añade tu correo para ver tu puntuación completa y el plan familiar. Solo guardamos tu correo, idioma, consentimiento y rango de puntuación, nunca tus importes.",
+    storageNotice: "El cálculo guarda la puntuación y todas las respuestas, incluidos los importes, en este dispositivo. Si inicias sesión, pueden sincronizarse con tu cuenta. El correo se envía por separado al desbloquear el plan.",
+    previewBody: "Añade tu correo para ver la puntuación completa y el plan familiar. Este formulario envía el correo, idioma, elección de marketing, rango de puntuación y nombre del formulario. No envía los importes.",
     emailLabel: "Correo electrónico",
     acceptTerms: "Acepto los Términos y la Política de privacidad, y entiendo que Coach FI es educativo.",
     marketing: "Quiero recibir correos educativos sobre el lanzamiento. Este consentimiento es opcional.",
@@ -170,7 +174,8 @@ const GATE_COPY: LocalizedMap<GateCopy> = {
   },
   fr: {
     previewReady: "Votre diagnostic préliminaire est prêt",
-    previewBody: "Ajoutez votre e-mail pour voir votre score complet et le plan familial. Nous ne conservons que votre e-mail, votre langue, votre consentement et la tranche de score — jamais vos montants.",
+    storageNotice: "Le calcul enregistre le score et toutes les réponses, montants compris, sur cet appareil. Si vous êtes connecté, ces données peuvent aussi être synchronisées avec votre compte. L’e-mail est envoyé séparément au déblocage du plan.",
+    previewBody: "Indiquez votre e-mail pour consulter le score complet et le plan familial. Ce formulaire transmet votre e-mail, la langue, votre choix marketing, la tranche de score et le nom du formulaire, sans les montants.",
     emailLabel: "E-mail",
     acceptTerms: "J'accepte les Conditions et la Politique de confidentialité, et je comprends que Coach FI est éducatif.",
     marketing: "Je souhaite recevoir des e-mails éducatifs sur le lancement. Ce consentement est facultatif.",
@@ -190,7 +195,8 @@ const GATE_COPY: LocalizedMap<GateCopy> = {
   },
   zh: {
     previewReady: "你的初步诊断已准备好",
-    previewBody: "填写邮箱即可查看完整得分和家庭计划。我们只保存你的邮箱、语言、授权选择和得分区间，绝不保存你的金额。",
+    storageNotice: "计算时，得分和所有回答（包括金额）会保存在此设备上。登录后，这些数据也可能同步到你的账户。解锁计划时会单独发送邮箱地址。",
+    previewBody: "填写邮箱可查看完整得分和家庭计划。解锁表单会发送邮箱、语言、营销授权选择、得分区间和表单名称，不会发送金额。",
     emailLabel: "邮箱",
     acceptTerms: "我接受条款和隐私政策，并理解 Coach FI 属于教育性质。",
     marketing: "我希望收到有关上线的教育类邮件。此授权为可选。",
@@ -210,7 +216,8 @@ const GATE_COPY: LocalizedMap<GateCopy> = {
   },
   ja: {
     previewReady: "仮の診断ができました",
-    previewBody: "メールアドレスを入力すると、スコア全体と家族プランが表示されます。保存するのはメール、言語、同意の選択、スコアの範囲だけで、金額は保存しません。",
+    storageNotice: "計算時に、スコアと金額を含むすべての回答がこの端末に保存されます。ログイン中はアカウントにも同期される場合があります。メールアドレスはプランのロック解除時に別途送信されます。",
+    previewBody: "メールアドレスを入力するとスコア全体と家族プランを確認できます。このフォームで送信されるのはメールアドレス、言語、広告メールへの同意の有無、スコアの範囲、フォーム名です。金額は含まれません。",
     emailLabel: "メールアドレス",
     acceptTerms: "利用規約とプライバシーポリシーに同意し、Coach FIが教育目的であることを理解しました。",
     marketing: "公開に関する学習用メールを受け取りたいです。この同意は任意です。",
@@ -230,7 +237,8 @@ const GATE_COPY: LocalizedMap<GateCopy> = {
   },
   hi: {
     previewReady: "आपकी शुरुआती जांच तैयार है",
-    previewBody: "पूरा स्कोर और पारिवारिक योजना देखने के लिए अपना ईमेल दें। हम सिर्फ़ ईमेल, भाषा, सहमति और स्कोर की सीमा सहेजते हैं — आपकी रकम कभी नहीं।",
+    storageNotice: "गणना करने पर स्कोर और रकम सहित सभी जवाब इस डिवाइस पर सहेजे जाते हैं। लॉग इन करने पर ये आपके खाते से भी सिंक हो सकते हैं। योजना खोलते समय ईमेल अलग से भेजा जाता है।",
+    previewBody: "पूरा स्कोर और पारिवारिक योजना देखने के लिए ईमेल दें। यह फ़ॉर्म ईमेल, भाषा, मार्केटिंग सहमति का विकल्प, स्कोर की सीमा और फ़ॉर्म का नाम भेजता है। इसमें रकम नहीं भेजी जाती।",
     emailLabel: "ईमेल",
     acceptTerms: "मैं शर्तें और गोपनीयता नीति स्वीकार करता/करती हूं और समझता/समझती हूं कि Coach FI शैक्षिक है।",
     marketing: "मुझे लॉन्च से जुड़े शैक्षिक ईमेल चाहिए। यह सहमति वैकल्पिक है।",
@@ -250,7 +258,8 @@ const GATE_COPY: LocalizedMap<GateCopy> = {
   },
   "pt-BR": {
     previewReady: "Seu diagnóstico preliminar está pronto",
-    previewBody: "Informe seu e-mail para ver a pontuação completa e o plano familiar. Guardamos apenas e-mail, idioma, consentimento e faixa de pontuação — nunca seus valores.",
+    storageNotice: "Ao calcular, salvamos a pontuação e todas as respostas, inclusive os valores, neste dispositivo. Se você entrar na conta, esses dados também poderão ser sincronizados com ela. O e-mail é enviado separadamente ao desbloquear o plano.",
+    previewBody: "Informe seu e-mail para ver a pontuação completa e o plano familiar. Este formulário envia e-mail, idioma, escolha de marketing, faixa de pontuação e nome do formulário. Não envia os valores.",
     emailLabel: "E-mail",
     acceptTerms: "Aceito os Termos e a Política de Privacidade e entendo que o Coach FI é educacional.",
     marketing: "Quero receber e-mails educacionais sobre o lançamento. Este consentimento é opcional.",
@@ -270,7 +279,8 @@ const GATE_COPY: LocalizedMap<GateCopy> = {
   },
   tr: {
     previewReady: "Ön teşhisin hazır",
-    previewBody: "Tam puanını ve aile planını görmek için e-postanı ekle. Yalnızca e-posta, dil, onay seçimi ve puan aralığını saklarız — tutarlarını asla.",
+    storageNotice: "Hesaplama sırasında puanın ve tutarlar dahil tüm yanıtların bu cihaza kaydedilir. Oturum açtığında bu veriler hesabınla da eşitlenebilir. Planın kilidini açarken e-posta adresin ayrıca gönderilir.",
+    previewBody: "Tam puanını ve aile planını görmek için e-postanı gir. Bu form e-posta adresini, dili, pazarlama tercihini, puan aralığını ve form adını gönderir. Tutarları göndermez.",
     emailLabel: "E-posta",
     acceptTerms: "Koşulları ve Gizlilik Politikası'nı kabul ediyorum ve Coach FI'ın eğitim amaçlı olduğunu anlıyorum.",
     marketing: "Lansmanla ilgili eğitici e-postalar almak istiyorum. Bu onay isteğe bağlıdır.",
@@ -408,13 +418,14 @@ export default function HealthCheckPage() {
   return (
     <section aria-labelledby="health-title">
       <SectionHeader
+        id="health-title"
         eyebrow={t.healthCheck.eyebrow}
         title={t.healthCheck.title}
         description={t.healthCheck.description}
         readText={
           showResult
             ? `${t.healthCheck.scoreTitle}: ${shownScore} ${t.healthCheck.scoreLabel}. ${diagnosis}`
-            : `${t.healthCheck.title}. ${t.healthCheck.description}`
+            : `${t.healthCheck.title}. ${t.healthCheck.description} ${gate.storageNotice}`
         }
       />
 
@@ -434,11 +445,9 @@ export default function HealthCheckPage() {
           }}
           className="focus-card rounded-lg p-5 md:p-6"
         >
-          <div className="mb-5">
-            <p className="text-sm font-black uppercase text-primary">{t.healthCheck.eyebrow}</p>
-            <h2 className="mt-1 text-2xl font-black text-text">{t.healthCheck.title}</h2>
-            <p className="mt-2 text-sm leading-6 text-muted">{t.healthCheck.description}</p>
-          </div>
+          <p id="health-storage" className="mb-5 rounded-lg bg-primary/5 p-3 text-sm font-semibold leading-6 text-muted">
+            {gate.storageNotice}
+          </p>
 
           <fieldset disabled={!formReady} className="grid min-w-0 gap-4 md:grid-cols-2">
             <NumberField
@@ -512,7 +521,7 @@ export default function HealthCheckPage() {
             </label>
           </fieldset>
 
-          <Button disabled={!formReady} type="submit" size="lg" className="mt-6 w-full">
+          <Button disabled={!formReady} aria-describedby="health-storage" type="submit" size="lg" className="mt-6 w-full">
             {t.healthCheck.submit}
           </Button>
 

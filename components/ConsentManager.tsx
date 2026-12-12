@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { BadgeCheck, Bot, Database, FileText, ShieldCheck, Trophy, Volume2, X } from "lucide-react";
 import Link from "next/link";
 import { useEffect, useState } from "react";
+import { useModalFocus } from "@/hooks/useModalFocus";
 
 import { Button } from "@/components/ui/button";
 import { useConsent } from "@/context/ConsentContext";
@@ -378,6 +379,7 @@ export function ConsentManager() {
   const copy = pickLocalized(consentCopy, locale);
   const mustShow = loaded && !requiredAccepted;
   const open = settingsOpen;
+  const focus = useModalFocus(open, closeSettings);
   const [requiredChecked, setRequiredChecked] = useState(false);
   const [optional, setOptional] = useState(DEFAULT_OPTIONAL_CONSENTS);
 
@@ -410,7 +412,7 @@ export function ConsentManager() {
     <AnimatePresence>
       {mustShow && !settingsOpen && (
         <motion.div
-          className="fixed inset-x-3 bottom-20 z-[70] mx-auto max-w-4xl lg:bottom-5"
+          className="fixed inset-x-3 bottom-3 z-[70] mx-auto max-h-[92dvh] max-w-4xl overflow-auto lg:bottom-5"
           initial={{ opacity: 0, y: 18 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 12 }}
@@ -462,6 +464,8 @@ export function ConsentManager() {
             exit={{ opacity: 0 }}
           />
           <motion.section
+            ref={focus}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="consent-title"

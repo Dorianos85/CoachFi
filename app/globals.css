@@ -420,9 +420,21 @@ body:has(input:focus:not([type="checkbox"]):not([type="radio"]):not([type="range
   visibility: hidden;
 }
 
+body:has([role="dialog"][aria-modal="true"]) .mode-switcher-dock,
+body:has([role="dialog"][aria-modal="true"]) .notification-banner { visibility:hidden; }
+
+@media (max-width:767px) {
+  .mode-options > div {padding: 14px}
+  .mode-options > div > span {display:none}
+  .mode-options :is(h3, p, label, button) {margin-top: 6px}
+  .mode-options h3 {margin-top:0}
+  .mode-options label {padding:8px}
+  .mode-options :is(p,label) {line-height:1.35}
+}
+
 /* The reminders banner sits just above the mode switcher so the switcher never covers it. */
 .notification-banner {
-  bottom: calc(var(--cf-mode-bar-space, 7rem) + 0.75rem);
+  bottom: max(calc(var(--cf-mode-bar-space, 7rem) + 0.75rem), calc(7rem + env(safe-area-inset-bottom, 0px)));
 }
 
 @media (min-width: 1024px) {

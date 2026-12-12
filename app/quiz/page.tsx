@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { Swords, Trophy } from "lucide-react";
 
@@ -15,6 +15,7 @@ import { pickLocalized, type LocalizedMap } from "@/lib/i18n";
 import { addTokens } from "@/lib/tokens";
 import { useTokenBalance } from "@/context/progressHooks";
 import { getDisplayName, getUser } from "@/lib/user";
+import { quizRules } from "@/lib/quiz-session";
 
 type QuizUiCopy = {
   accepted: string;
@@ -109,8 +110,6 @@ function ChallengeBanner({
   score: string;
   copy: QuizUiCopy;
 }) {
-  const decodedFrom = decodeURIComponent(from);
-
   return (
     <div className="mb-6 flex items-center gap-4 rounded-2xl border border-primary/20 bg-primary/10 p-5 shadow-soft">
       <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-primary text-on-primary shadow-glow">
@@ -119,7 +118,7 @@ function ChallengeBanner({
       <div className="min-w-0 flex-1">
         <p className="text-sm font-black uppercase tracking-wide text-primary">{copy.accepted}</p>
         <p className="mt-0.5 text-lg font-black leading-tight text-text">
-          {copy.scored(decodedFrom, score)}
+          {copy.scored(from, score)}
         </p>
       </div>
       <div className="hidden shrink-0 rounded-xl border border-primary/15 bg-white/80 px-4 py-2 text-center sm:block">
@@ -131,12 +130,23 @@ function ChallengeBanner({
 }
 
 function QuizPageContent() {
+  const { locale } = useLanguage();
+  const searchParams = useSearchParams();
+  // Random draws and the profile name both depend on the browser session.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  return ready ? <QuizSession key={`${locale}:${searchParams.toString()}`} /> : null;
+}
+
+function QuizSession() {
   const { locale, t } = useLanguage();
   const copy = pickLocalized(QUIZ_UI, locale);
   const { markActive } = useStreak();
   const searchParams = useSearchParams();
-  const challengeFrom = searchParams.get("from");
-  const challengeScore = searchParams.get("score");
+  const challengeFrom = searchParams.get("from")?.trim().slice(0, 60);
+  const score = searchParams.get("score");
+  const challengeScore = score && /^(?:100|[1-9]?\d)$/.test(score) ? score : null;
+  const topic = searchParams.get("topic") ?? undefined;
   const startQuestionId = searchParams.get("challenge") ?? undefined;
 
   const tokenBalance = useTokenBalance();
@@ -157,19 +167,21 @@ function QuizPageContent() {
   }
 
   const myName = getDisplayName(getUser());
-  const shareUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/quiz?from=${encodeURIComponent(myName)}&score=${myScore}`
-      : `/quiz?from=${encodeURIComponent(myName)}&score=${myScore}`;
+  const shareParams = new URLSearchParams({ from: myName, score: String(myScore) });
+  if (topic) shareParams.set("topic", topic);
+  if (startQuestionId) shareParams.set("challenge", startQuestionId);
+  const shareUrl = `${window.location.origin}/quiz?${shareParams}`;
   const shareText = copy.share(myScore);
 
   return (
     <section aria-labelledby="quiz-title">
       <SectionHeader
+        id="quiz-title"
+        soundtrack="study"
         eyebrow={t.quiz.eyebrow}
         title={t.quiz.title}
-        description={t.quiz.description}
-        readText={t.quiz.readText}
+        description={quizRules[locale]}
+        readText={`${t.quiz.title} ${quizRules[locale]}`}
       />
 
       {challengeFrom && challengeScore && (
@@ -182,11 +194,16 @@ function QuizPageContent() {
             onReward={handleReward}
             onComplete={handleComplete}
             startQuestionId={startQuestionId}
-            topic={searchParams.get("topic") ?? undefined}
+            topic={topic}
+            onRestart={() => {
+              setQuizDone(false);
+              setMyScore(0);
+              setSolved(false);
+            }}
           />
 
           {quizDone && (
-            <div className="rounded-2xl border border-primary/10 bg-primary/5 p-5">
+            <div role="status" className="rounded-2xl border border-primary/10 bg-primary/5 p-5">
               <div className="mb-3 flex items-center gap-2">
                 <Trophy className="h-5 w-5 text-primary" aria-hidden="true" />
                 <p className="font-black text-text">{copy.result(myScore)}</p>

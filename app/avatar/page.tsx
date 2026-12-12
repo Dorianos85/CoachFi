@@ -286,6 +286,7 @@ export default function AvatarPage() {
   return (
     <section aria-labelledby="avatar-title">
       <SectionHeader
+        id="avatar-title"
         eyebrow={copy.eyebrow}
         title={copy.title}
         description={copy.description}

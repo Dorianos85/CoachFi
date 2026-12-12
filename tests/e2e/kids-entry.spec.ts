@@ -82,6 +82,8 @@ test("Kids Mode entry is reachable above the mobile navigation at 390px", async 
 });
 
 test("a stored kids mode needs no consent flag", async ({ page }) => {
+  const errors: string[] = [];
+  page.on("pageerror", error => errors.push(error.message));
   await seed(page, { mode: "kids", selectedAt: new Date().toISOString() });
   await page.goto("/kids");
 
@@ -89,6 +91,7 @@ test("a stored kids mode needs no consent flag", async ({ page }) => {
   await expect(modeSelector(page)).toHaveCount(0);
   // Kids navigation: the adult destinations are not offered.
   await expect(page.getByRole("link", { name: "Rewards" })).toHaveCount(0);
+  expect(errors).toEqual([]);
 });
 
 test("/kids opens directly from Adult Mode", async ({ page }) => {
@@ -99,6 +102,32 @@ test("/kids opens directly from Adult Mode", async ({ page }) => {
   await expectKidsDashboard(page);
   await expect(modeSelector(page)).toHaveCount(0);
   await expect.poll(() => storedMode(page)).toBe("adult");
+});
+
+test("saved kids mode redirects adult links and retains one star per lesson today", async ({ page }) => {
+  await seed(page, { mode: "kids", selectedAt: new Date().toISOString() });
+  const conversations: string[] = [];
+  await page.route(/\/api\/(chat|mila-token)/, route => {
+    conversations.push(route.request().url());
+    return route.abort();
+  });
+  await page.route("**/api/tts", route => route.abort());
+  await page.goto("/coach");
+  await expect(page).toHaveURL(/\/kids$/);
+  await expectKidsDashboard(page);
+  await expect(page.locator('a[href="/coach"], .mila-launcher-dock')).toHaveCount(0);
+  const lesson = page.locator('button[id^="lesson-"]').first();
+  const earn = page.getByRole("button", { name: /Earn a star/ });
+  await expect(page.getByText("0 / 10 stars", { exact: true })).toBeVisible();
+  await lesson.press("Enter");
+  await earn.press("Space");
+  await expect(page.getByText("1 / 10 stars", { exact: true })).toBeVisible();
+  await page.reload();
+  await lesson.click();
+  await expect(page.getByText(/Star earned today/)).toBeVisible();
+  await expect(earn).toHaveCount(0);
+  await expect(page.getByText("1 / 10 stars", { exact: true })).toBeVisible();
+  expect(conversations).toEqual([]);
 });
 
 test("Adult Mode entry still asks for the adult confirmation", async ({ page }) => {
