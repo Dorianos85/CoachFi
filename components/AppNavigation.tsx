@@ -605,7 +605,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
 
       {/* Below every modal (consent z-90, mode gate z-85, dialogs) so their buttons
           stay clickable on phones; above page content and the Mila dock (z-45). */}
-      <nav
+      {pathname !== "/play" && <nav
         className="fixed bottom-3 left-3 right-3 z-[49] rounded-card border border-border-subtle bg-surface p-2 shadow-soft lg:hidden"
         aria-label={shellCopy.mobileNav}
       >
@@ -629,7 +629,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
             </Link>
           ))}
         </div>
-      </nav>
+      </nav>}
 
       <ModeGate />
       {!["/play", "/stories"].includes(pathname) && <ModeSwitcherBar highContrast={highContrast} />}
