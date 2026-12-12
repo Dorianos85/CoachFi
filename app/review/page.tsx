@@ -10,7 +10,8 @@ import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/context/LanguageContext";
 import { useStreak } from "@/context/StreakContext";
 import { getAllQuestionIds, getAllQuestions, getQuestionById } from "@/lib/allQuestions";
-import { getDueIds, getCardById, intervalLabel, masteryLevel, recordAnswer, calculateNext } from "@/lib/srs";
+import { getDueIds, getCardById, masteryLevel, recordAnswer } from "@/lib/srs";
+import { getLocalizedContent } from "@/lib/localizedContent";
 import type { SRSCard } from "@/lib/srs";
 import { cn } from "@/lib/utils";
 
@@ -70,7 +71,7 @@ const reviewCopy = {
     title: "Review",
     readText: "Review session. Answer questions to strengthen your memory.",
     allCaughtTitle: "All caught up!",
-    allCaughtDescription: "No questions due today. Come back tomorrow - your streak is safe.",
+    allCaughtDescription: "No questions due today. Come back tomorrow.",
     deckTotal: "Total questions in your deck",
     sessionCompleteTitle: "Session complete!",
     sessionCompleteReadText: "Review session complete.",
@@ -79,7 +80,6 @@ const reviewCopy = {
     reviewAgain: "Review again",
     description: (current: number, total: number) =>
       `${current} of ${total} - SM-2 algorithm schedules your next review automatically`,
-    nextPrefix: "next:",
     correct: "Correct!",
     notQuite: "Not quite",
     nextReview: "Next review:",
@@ -93,7 +93,7 @@ const reviewCopy = {
     title: "Powtórki",
     readText: "Sesja powtórek. Odpowiadaj na pytania, aby utrwalić wiedzę.",
     allCaughtTitle: "Wszystko powtórzone!",
-    allCaughtDescription: "Nie masz dziś pytań do powtórki. Wróć jutro - Twoja seria jest bezpieczna.",
+    allCaughtDescription: "Nie masz dziś pytań do powtórki. Zajrzyj jutro.",
     deckTotal: "Liczba pytań w talii",
     sessionCompleteTitle: "Sesja zakończona!",
     sessionCompleteReadText: "Sesja powtórek zakończona.",
@@ -102,7 +102,6 @@ const reviewCopy = {
     reviewAgain: "Powtórz jeszcze raz",
     description: (current: number, total: number) =>
       `${current} z ${total} - algorytm SM-2 automatycznie zaplanuje kolejną powtórkę`,
-    nextPrefix: "następna:",
     correct: "Dobrze!",
     notQuite: "Jeszcze nie",
     nextReview: "Następna powtórka:",
@@ -116,7 +115,7 @@ const reviewCopy = {
     title: "Repaso",
     readText: "Sesión de repaso. Responde preguntas para reforzar tu memoria.",
     allCaughtTitle: "¡Todo al día!",
-    allCaughtDescription: "Hoy no hay preguntas pendientes. Vuelve mañana: tu racha está a salvo.",
+    allCaughtDescription: "Hoy no hay preguntas pendientes. Vuelve mañana.",
     deckTotal: "Total de preguntas en tu mazo",
     sessionCompleteTitle: "¡Sesión completada!",
     sessionCompleteReadText: "Sesión de repaso completada.",
@@ -125,7 +124,6 @@ const reviewCopy = {
     reviewAgain: "Repasar de nuevo",
     description: (current: number, total: number) =>
       `${current} de ${total} - el algoritmo SM-2 programa tu próximo repaso automáticamente`,
-    nextPrefix: "siguiente:",
     correct: "¡Correcto!",
     notQuite: "No del todo",
     nextReview: "Próximo repaso:",
@@ -139,7 +137,7 @@ const reviewCopy = {
     title: "Révision",
     readText: "Session de révision. Répondez aux questions pour renforcer votre mémoire.",
     allCaughtTitle: "Tout est à jour !",
-    allCaughtDescription: "Aucune question à revoir aujourd'hui. Revenez demain : votre série est préservée.",
+    allCaughtDescription: "Aucune question à revoir aujourd'hui. Revenez demain.",
     deckTotal: "Nombre total de questions dans votre paquet",
     sessionCompleteTitle: "Session terminée !",
     sessionCompleteReadText: "Session de révision terminée.",
@@ -148,7 +146,6 @@ const reviewCopy = {
     reviewAgain: "Réviser à nouveau",
     description: (current: number, total: number) =>
       `${current} sur ${total} - l'algorithme SM-2 planifie automatiquement votre prochaine révision`,
-    nextPrefix: "suivant :",
     correct: "Bonne réponse !",
     notQuite: "Pas tout à fait",
     nextReview: "Prochaine révision :",
@@ -162,7 +159,7 @@ const reviewCopy = {
     title: "复习",
     readText: "复习环节。回答问题来巩固记忆。",
     allCaughtTitle: "全部完成！",
-    allCaughtDescription: "今天没有到期的题目。明天再来，你的连胜安全无忧。",
+    allCaughtDescription: "今天没有到期的题目。明天再来。",
     deckTotal: "题库中的题目总数",
     sessionCompleteTitle: "本次复习完成！",
     sessionCompleteReadText: "复习环节已完成。",
@@ -171,7 +168,6 @@ const reviewCopy = {
     reviewAgain: "再复习一次",
     description: (current: number, total: number) =>
       `第 ${current} 题，共 ${total} 题 - SM-2 算法会自动安排你的下次复习`,
-    nextPrefix: "下次：",
     correct: "答对了！",
     notQuite: "还差一点",
     nextReview: "下次复习：",
@@ -185,7 +181,7 @@ const reviewCopy = {
     title: "दोहराव",
     readText: "दोहराव सत्र। अपनी याददाश्त मज़बूत करने के लिए सवालों के जवाब दें।",
     allCaughtTitle: "सब पूरा हो गया!",
-    allCaughtDescription: "आज कोई सवाल बाकी नहीं है। कल वापस आएं, आपकी स्ट्रीक सुरक्षित है।",
+    allCaughtDescription: "आज कोई सवाल बाकी नहीं है। कल वापस आएं।",
     deckTotal: "आपके डेक में कुल सवाल",
     sessionCompleteTitle: "सत्र पूरा हुआ!",
     sessionCompleteReadText: "दोहराव सत्र पूरा हुआ।",
@@ -194,7 +190,6 @@ const reviewCopy = {
     reviewAgain: "फिर से दोहराएं",
     description: (current: number, total: number) =>
       `${current} / ${total} - SM-2 एल्गोरिदम आपका अगला दोहराव अपने आप तय करता है`,
-    nextPrefix: "अगला:",
     correct: "सही!",
     notQuite: "पूरी तरह नहीं",
     nextReview: "अगला दोहराव:",
@@ -208,7 +203,7 @@ const reviewCopy = {
     title: "Revisão",
     readText: "Sessão de revisão. Responda às perguntas para fortalecer sua memória.",
     allCaughtTitle: "Tudo em dia!",
-    allCaughtDescription: "Nenhuma pergunta para hoje. Volte amanhã: sua sequência está a salvo.",
+    allCaughtDescription: "Nenhuma pergunta para hoje. Volte amanhã.",
     deckTotal: "Total de perguntas no seu baralho",
     sessionCompleteTitle: "Sessão concluída!",
     sessionCompleteReadText: "Sessão de revisão concluída.",
@@ -217,7 +212,6 @@ const reviewCopy = {
     reviewAgain: "Revisar de novo",
     description: (current: number, total: number) =>
       `${current} de ${total} - o algoritmo SM-2 agenda sua próxima revisão automaticamente`,
-    nextPrefix: "próxima:",
     correct: "Correto!",
     notQuite: "Quase",
     nextReview: "Próxima revisão:",
@@ -231,7 +225,7 @@ const reviewCopy = {
     title: "Tekrar",
     readText: "Tekrar oturumu. Hafızanı güçlendirmek için soruları yanıtla.",
     allCaughtTitle: "Hepsi tamam!",
-    allCaughtDescription: "Bugün tekrar edilecek soru yok. Yarın gel: serin güvende.",
+    allCaughtDescription: "Bugün tekrar edilecek soru yok. Yarın gel.",
     deckTotal: "Destendeki toplam soru",
     sessionCompleteTitle: "Oturum tamamlandı!",
     sessionCompleteReadText: "Tekrar oturumu tamamlandı.",
@@ -240,7 +234,6 @@ const reviewCopy = {
     reviewAgain: "Yeniden tekrar et",
     description: (current: number, total: number) =>
       `${current} / ${total} - SM-2 algoritması bir sonraki tekrarını otomatik planlar`,
-    nextPrefix: "sonraki:",
     correct: "Doğru!",
     notQuite: "Tam değil",
     nextReview: "Sonraki tekrar:",
@@ -254,7 +247,7 @@ const reviewCopy = {
     title: "復習",
     readText: "復習セッション。問題に答えて記憶を定着させましょう。",
     allCaughtTitle: "すべて完了！",
-    allCaughtDescription: "今日復習する問題はありません。また明日どうぞ。連続記録は守られています。",
+    allCaughtDescription: "今日復習する問題はありません。また明日どうぞ。",
     deckTotal: "デッキ内の問題数",
     sessionCompleteTitle: "セッション完了！",
     sessionCompleteReadText: "復習セッションが完了しました。",
@@ -263,7 +256,6 @@ const reviewCopy = {
     reviewAgain: "もう一度復習",
     description: (current: number, total: number) =>
       `${current} / ${total} - SM-2アルゴリズムが次の復習を自動で予定します`,
-    nextPrefix: "次回：",
     correct: "正解！",
     notQuite: "おしい",
     nextReview: "次の復習：",
@@ -278,17 +270,15 @@ function getReviewCopy(locale: string) {
   return (reviewCopy as Record<string, typeof reviewCopy.en>)[locale] ?? reviewCopy.en;
 }
 
-function formatReviewInterval(card: SRSCard, locale: string): string {
-  if (locale !== "pl") return intervalLabel(card);
-  if (card.repetitions === 0) return "nowe";
-  if (card.interval === 1) return "jutro";
-  if (card.interval < 7) return `${card.interval} dni`;
-  if (card.interval < 30) return `${Math.round(card.interval / 7)} tyg.`;
-  return `${Math.round(card.interval / 30)} mies.`;
+function formatReviewInterval(card: SRSCard, locale: string) {
+  const utcToday = new Date().toISOString().slice(0, 10);
+  const days = (Date.parse(card.nextReview) - Date.parse(utcToday)) / 86_400_000;
+  return new Intl.RelativeTimeFormat(locale, { numeric: "auto" }).format(days, "day");
 }
 
 export default function ReviewPage() {
-  const { locale } = useLanguage();
+  const { locale, t } = useLanguage();
+  const voice = getLocalizedContent(locale).voice;
   const { markActive } = useStreak();
   const copy = getReviewCopy(locale);
 
@@ -300,16 +290,18 @@ export default function ReviewPage() {
   const [showConfetti, setShowConfetti] = useState(false);
   const [sessionDone, setSessionDone] = useState(false);
 
-  useEffect(() => {
+  const startSession = useCallback(() => {
     const ids = getDueIds(getAllQuestionIds(locale));
     setDueIds(ids);
     setCurrentIndex(0);
     setSelected(null);
     setRevealed(false);
     setResults([]);
-    if (ids.length === 0) setSessionDone(true);
-    else setSessionDone(false);
+    setShowConfetti(false);
+    setSessionDone(ids.length === 0);
   }, [locale]);
+
+  useEffect(startSession, [startSession]);
 
   const currentQuestion = useMemo(
     () => (dueIds[currentIndex] ? getQuestionById(dueIds[currentIndex], locale) : null),
@@ -320,17 +312,16 @@ export default function ReviewPage() {
   const level = srsCard ? masteryLevel(srsCard) : 0;
 
   const handleReveal = useCallback(() => {
-    if (!selected || !currentQuestion) return;
+    if (!selected || !currentQuestion || revealed) return;
     setRevealed(true);
     const correct = selected === currentQuestion.correctAnswer;
     recordAnswer(currentQuestion.id, correct);
     setResults((r) => [...r, { id: currentQuestion.id, correct }]);
     if (correct) markActive();
-  }, [selected, currentQuestion, markActive]);
+  }, [selected, currentQuestion, markActive, revealed]);
 
   function handleNext() {
     if (currentIndex + 1 >= dueIds.length) {
-      const correctCount = results.filter((r) => r.correct).length + (selected === currentQuestion?.correctAnswer ? 0 : 0);
       const allCorrect = results.every((r) => r.correct);
       if (allCorrect) setShowConfetti(true);
       setSessionDone(true);
@@ -350,7 +341,7 @@ export default function ReviewPage() {
   if (dueIds.length === 0 && sessionDone) {
     return (
       <section aria-labelledby="review-title">
-        <SectionHeader eyebrow={copy.eyebrow} title={copy.title} description="" readText={copy.readText} />
+        <SectionHeader id="review-title" soundtrack="study" eyebrow={copy.eyebrow} title={copy.title} description="" readText={copy.readText} />
         <div className="mx-auto max-w-lg text-center">
           <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: "spring" }}>
             <p className="text-6xl">🧠</p>
@@ -372,7 +363,7 @@ export default function ReviewPage() {
     return (
       <section aria-labelledby="review-title">
         <Confetti active={showConfetti} />
-        <SectionHeader eyebrow={copy.eyebrow} title={copy.sessionCompleteTitle} description="" readText={copy.sessionCompleteReadText} />
+        <SectionHeader id="review-title" soundtrack="study" eyebrow={copy.eyebrow} title={copy.sessionCompleteTitle} description="" readText={copy.sessionCompleteReadText} />
         <div className="mx-auto max-w-lg">
           <motion.div initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl bg-white p-8 shadow-soft text-center">
             <p className="text-5xl">{pct >= 80 ? "🏆" : pct >= 50 ? "💪" : "📚"}</p>
@@ -401,7 +392,7 @@ export default function ReviewPage() {
               })}
             </div>
 
-            <Button size="lg" className="mt-6 w-full" onClick={() => { setSessionDone(false); setCurrentIndex(0); setResults([]); setSelected(null); setRevealed(false); const ids = getDueIds(getAllQuestionIds(locale)); setDueIds(ids); }}>
+            <Button size="lg" className="mt-6 w-full" onClick={startSession}>
               {copy.reviewAgain}
             </Button>
           </motion.div>
@@ -418,6 +409,8 @@ export default function ReviewPage() {
   return (
     <section aria-labelledby="review-title">
       <SectionHeader
+        id="review-title"
+        soundtrack="study"
         eyebrow={copy.eyebrow}
         title={copy.title}
         description={copy.description(currentIndex + 1, dueIds.length)}
@@ -455,17 +448,12 @@ export default function ReviewPage() {
               </div>
               <div className="flex items-center gap-2">
                 <MasteryDots level={level as 0 | 1 | 2 | 3 | 4} />
-                {srsCard && (
-                  <span className="text-xs font-bold text-muted">
-                    {copy.nextPrefix} {formatReviewInterval(srsCard, locale)}
-                  </span>
-                )}
               </div>
             </div>
 
             <div className="flex items-start gap-2">
               <p className="flex-1 text-lg font-black leading-7 text-text">{currentQuestion.question}</p>
-              <VoiceButton text={currentQuestion.question} variant="icon" label="Przeczytaj pytanie" className="mt-0.5 shrink-0" />
+              <VoiceButton text={currentQuestion.question} variant="icon" locale={locale} label={voice.readQuestion} className="mt-0.5 shrink-0" />
             </div>
 
             <div className="mt-5 grid gap-2.5">
@@ -479,7 +467,9 @@ export default function ReviewPage() {
                     key={answer.id}
                     type="button"
                     whileTap={!revealed ? { scale: 0.98 } : {}}
-                    onClick={() => !revealed && setSelected(answer.id)}
+                    aria-pressed={isSelected}
+                    disabled={revealed}
+                    onClick={() => setSelected(answer.id)}
                     className={cn(
                       "w-full rounded-xl border-2 px-4 py-3 text-left text-sm font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                       !revealed && !isSelected && "border-primary/10 bg-white text-text hover:border-primary/30 hover:bg-primary/3",
@@ -513,11 +503,11 @@ export default function ReviewPage() {
                     </p>
                     <div className="flex items-start gap-2">
                       <p className="mt-1.5 flex-1 leading-6 text-muted">{currentQuestion.explanation}</p>
-                      <VoiceButton text={currentQuestion.explanation} variant="icon" label="Przeczytaj wyjaśnienie" className="mt-1.5 shrink-0" />
+                      <VoiceButton text={currentQuestion.explanation} variant="icon" locale={locale} label={t.challenge.explanation} className="mt-1.5 shrink-0" />
                     </div>
                     {srsCard && (
                       <p className="mt-2 text-xs font-black text-muted/70">
-                        {copy.nextReview} {formatReviewInterval(calculateNextForDisplay(srsCard, isCorrect), locale)}
+                        {copy.nextReview} {formatReviewInterval(srsCard, locale)}
                       </p>
                     )}
                   </div>
@@ -541,9 +531,4 @@ export default function ReviewPage() {
       </div>
     </section>
   );
-}
-
-// display-only helper — does not persist
-function calculateNextForDisplay(card: Parameters<typeof calculateNext>[0], correct: boolean) {
-  return calculateNext(card, correct);
 }

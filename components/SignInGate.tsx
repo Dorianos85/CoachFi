@@ -2,6 +2,8 @@
 
 import { useIsInitialized, useIsSignedIn, useSignInWithEmail, useSignInWithOAuth, useVerifyEmailOTP } from "@coinbase/cdp-hooks";
 import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
+import { useMode } from "@/context/ModeContext";
 
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/context/LanguageContext";
@@ -180,6 +182,13 @@ const socialProviders = [
 ] as const;
 
 export function SignInGate() {
+  const { loaded, isKidsMode } = useMode();
+  const pathname = usePathname();
+  if (!loaded || isKidsMode || pathname === "/kids") return null;
+  return <AdultSignInGate />;
+}
+
+function AdultSignInGate() {
   const { isInitialized } = useIsInitialized();
   const { isSignedIn } = useIsSignedIn();
   const { signInWithEmail } = useSignInWithEmail();

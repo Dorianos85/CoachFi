@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 import { requestPermission } from "@/lib/notifications";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/context/LanguageContext";
+import { useStreak } from "@/context/StreakContext";
 import { pickLocalized, type LocalizedMap } from "@/lib/i18n";
 
 const COPY: LocalizedMap<{ aria: string; dismiss: string; title: string; body: string; enable: string; later: string }> = {
@@ -88,16 +89,18 @@ export function NotificationBanner() {
   const { locale } = useLanguage();
   const copy = pickLocalized(COPY, locale);
   const [visible, setVisible] = useState(false);
+  const { streak } = useStreak();
 
   useEffect(() => {
     if (
+      !streak.currentStreak ||
       typeof Notification === "undefined" ||
       Notification.permission !== "default" ||
       sessionStorage.getItem("coachfi-notif-dismissed")
     ) return;
     const timer = setTimeout(() => setVisible(true), 4000);
     return () => clearTimeout(timer);
-  }, []);
+  }, [streak.currentStreak]);
 
   function dismiss() {
     sessionStorage.setItem("coachfi-notif-dismissed", "1");

@@ -81,6 +81,10 @@ export function isSignInRequested() {
 }
 
 const openConversations = new Set<string>();
+
+export function isVoiceConversationOpen() {
+  return openConversations.has("voice");
+}
 let storedAgentMs = 0;
 let agentLoaded = false;
 let activeSince: number | null = null;

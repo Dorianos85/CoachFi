@@ -15,6 +15,7 @@ import { useEffect, useMemo, useState } from "react";
 
 import { AccountSync } from "@/components/AccountSync";
 import { SignInGate } from "@/components/SignInGate";
+import { SoundtrackProvider } from "@/components/Soundtrack";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { StreakProvider } from "@/context/StreakContext";
 import { VoiceProvider } from "@/context/VoiceContext";
@@ -50,7 +51,7 @@ export function Providers({ children }: { children: React.ReactNode }) {
     if (!cdpProjectId) setProgressVisible(true);
   }, []);
 
-  const app = <SolanaWalletProviders>{children}</SolanaWalletProviders>;
+  const app = <SoundtrackProvider><SolanaWalletProviders>{children}</SolanaWalletProviders></SoundtrackProvider>;
 
   return (
     <LanguageProvider>

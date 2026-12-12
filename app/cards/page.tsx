@@ -483,6 +483,7 @@ export default function CardsPage() {
   return (
     <section aria-labelledby="cards-title">
       <SectionHeader
+        id="cards-title" soundtrack="study"
         eyebrow={copy.eyebrow}
         title={copy.title}
         description={copy.description}

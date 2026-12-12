@@ -1,76 +1,28 @@
 "use client";
 
 import { motion, AnimatePresence } from "framer-motion";
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { CheckCircle2, XCircle, ChevronRight, RotateCcw } from "lucide-react";
 
-import type { QuizQuestion } from "@/data/quizQuestions";
+import type { UnifiedQuestion } from "@/lib/allQuestions";
 import { useLanguage } from "@/context/LanguageContext";
 import { VoiceButton } from "@/components/VoiceButton";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { challengeQuestions } from "@/data/challengeQuestions";
-import { quizQuestions } from "@/data/quizQuestions";
-import { STAGE_QUESTION_IDS } from "@/lib/learningProgress";
 import { getLocalizedContent } from "@/lib/localizedContent";
-import { getQuizQuestions } from "@/lib/localizedQuiz";
-import { getAllCards, recordAnswer } from "@/lib/srs";
+import { claimQuizReward, quizQuestionsFor, submitQuizAnswer } from "@/lib/quiz-session";
+import { getCardById, recordAnswer } from "@/lib/srs";
 import { cn } from "@/lib/utils";
 import { getVoiceDemoLocale } from "@/lib/voiceDemoScripts";
 
-const QUIZ_BATCH_SIZE = 4;
 const MAX_QUIZ_VOICE_LENGTH = 500;
-
-const TOPIC_STAGE: Record<string, keyof typeof STAGE_QUESTION_IDS> = {
-  mindset: "money-mindset",
-  saving: "saving-habit",
-  inflation: "inflation",
-  credit: "credit-rates",
-  emergency: "emergency-fund",
-  investing: "long-term-investing",
-  retirement: "retirement",
-  family: "family-plan",
-};
-
-function questionsForTopic(localeQuestions: QuizQuestion[], topic?: string) {
-  const stageId = topic ? TOPIC_STAGE[topic] : undefined;
-  if (!stageId) return localeQuestions;
-  const localizedById = new Map(localeQuestions.map((question) => [question.id, question]));
-  const challengeById = new Map(challengeQuestions.map((question) => [question.id, {
-    id: question.id,
-    question: question.question,
-    answers: question.answers,
-    correctAnswer: question.correctAnswer,
-    reward: question.reward,
-    successMessage: question.explanation,
-    retryMessage: question.explanation,
-    category: "Challenge",
-  } satisfies QuizQuestion]));
-  const staged = STAGE_QUESTION_IDS[stageId]
-    .map((id) => localizedById.get(id) ?? quizQuestions.find((question) => question.id === id) ?? challengeById.get(id))
-    .filter((question): question is QuizQuestion => Boolean(question));
-  return staged.length > 0 ? staged : localeQuestions;
-}
-
-function pickQuestions(questions: QuizQuestion[], startQuestionId?: string) {
-  if (startQuestionId) {
-    const idx = questions.findIndex((q) => q.id === startQuestionId);
-    if (idx !== -1) {
-      // Start from the specific question, take up to QUIZ_BATCH_SIZE
-      return questions.slice(idx, idx + QUIZ_BATCH_SIZE);
-    }
-  }
-  // Shuffle and pick QUIZ_BATCH_SIZE random questions
-  const shuffled = [...questions].sort(() => Math.random() - 0.5);
-  return shuffled.slice(0, QUIZ_BATCH_SIZE);
-}
 
 function limitVoiceText(text: string) {
   if (text.length <= MAX_QUIZ_VOICE_LENGTH) return text;
   return `${text.slice(0, MAX_QUIZ_VOICE_LENGTH - 3).trimEnd()}...`;
 }
 
-function buildQuestionVoiceText(question: QuizQuestion) {
+function buildQuestionVoiceText(question: UnifiedQuestion) {
   return limitVoiceText([
     question.question,
     ...question.answers.map((answer) => `${answer.id}. ${answer.text}`),
@@ -82,35 +34,26 @@ interface QuizCardProps {
   onComplete?: (correctCount: number, totalCount: number) => void;
   startQuestionId?: string;
   topic?: string;
+  onRestart?: () => void;
 }
 
-export function QuizCard({ onReward, onComplete, startQuestionId, topic }: QuizCardProps) {
+export function QuizCard({ onReward, onComplete, startQuestionId, topic, onRestart }: QuizCardProps) {
   const { locale, t } = useLanguage();
   const copy = getLocalizedContent(locale);
   const voiceLocale = getVoiceDemoLocale(locale);
-  const sessionQuestions = useMemo(() => {
-    const pool = questionsForTopic(getQuizQuestions(locale), topic);
-    if (topic && TOPIC_STAGE[topic]) return pool;
-    return pickQuestions(pool, startQuestionId);
-  }, [locale, startQuestionId, topic]);
+  const sessionQuestions = useMemo(
+    () => quizQuestionsFor(locale, topic, startQuestionId),
+    [locale, topic, startQuestionId]
+  );
   const [questionIndex, setQuestionIndex] = useState(0);
   const [selected, setSelected] = useState("");
   const [submitted, setSubmitted] = useState(false);
-  const [rewarded, setRewarded] = useState<Set<number>>(new Set());
-
-  useLayoutEffect(() => {
-    setSelected("");
-    setSubmitted(false);
-    setRewarded(new Set());
-    const answered = new Set(getAllCards().filter((card) => card.repetitions > 0).map((card) => card.id));
-    const firstFresh = sessionQuestions.findIndex((item) => !answered.has(item.id));
-    setQuestionIndex(firstFresh > 0 ? firstFresh : 0);
-  }, [locale, sessionQuestions, startQuestionId, topic]);
-
+  const [firstAnswers, setFirstAnswers] = useState<readonly boolean[]>([]);
+  const [earned, setEarned] = useState(0);
   const question = sessionQuestions[questionIndex];
   const isCorrect = submitted && selected === question.correctAnswer;
   const isLast = questionIndex === sessionQuestions.length - 1;
-  const allDone = submitted && isLast && isCorrect;
+  const allDone = submitted && isLast;
   const questionVoiceText = buildQuestionVoiceText(question);
 
   function handleSubmit(e: { preventDefault(): void }) {
@@ -118,15 +61,19 @@ export function QuizCard({ onReward, onComplete, startQuestionId, topic }: QuizC
     if (!selected || submitted) return;
     setSubmitted(true);
     const correct = selected === question.correctAnswer;
-    recordAnswer(question.id, correct);
-    if (correct && !rewarded.has(questionIndex)) {
-      onReward?.(question.reward);
-      const next = new Set(rewarded).add(questionIndex);
-      setRewarded(next);
-      if (questionIndex === sessionQuestions.length - 1) {
-        onComplete?.(next.size, sessionQuestions.length);
-      }
+    setEarned(0);
+    const answers = submitQuizAnswer(firstAnswers, questionIndex, correct);
+    if (answers === firstAnswers) return;
+    setFirstAnswers(answers);
+    const card = getCardById(question.id);
+    if (!card || card.nextReview <= new Date().toISOString().slice(0, 10)) {
+      recordAnswer(question.id, correct);
     }
+    if (correct && claimQuizReward(question.id)) {
+      onReward?.(question.reward);
+      setEarned(question.reward);
+    }
+    if (isLast) onComplete?.(answers.filter(Boolean).length, sessionQuestions.length);
   }
 
   const navRef = useRef<HTMLDivElement>(null);
@@ -146,10 +93,11 @@ export function QuizCard({ onReward, onComplete, startQuestionId, topic }: QuizC
     setQuestionIndex(0);
     setSelected("");
     setSubmitted(false);
-    setRewarded(new Set());
+    setFirstAnswers([]);
+    onRestart?.();
   }
 
-  const progress = Math.round(((questionIndex + (submitted && isCorrect ? 1 : 0)) / sessionQuestions.length) * 100);
+  const progress = Math.round((firstAnswers.length / sessionQuestions.length) * 100);
 
   return (
     <div className="focus-card rounded-lg p-5 md:p-6">
@@ -257,7 +205,8 @@ export function QuizCard({ onReward, onComplete, startQuestionId, topic }: QuizC
             )}
             aria-live="polite"
           >
-            {isCorrect ? question.successMessage : question.retryMessage}
+            {isCorrect ? "✓ " : `✗ ${question.correctAnswer} · `}{question.explanation}
+            {earned > 0 && <span className="ml-2">+{earned} {t.common.tokenUnit}</span>}
           </motion.div>
         )}
       </AnimatePresence>
@@ -266,10 +215,10 @@ export function QuizCard({ onReward, onComplete, startQuestionId, topic }: QuizC
       {submitted && (
         <div
           ref={navRef}
-          className="mt-4 flex gap-3 scroll-mb-[calc(var(--cf-mode-bar-space,0px)+1.5rem)]"
+          className="mt-4 flex flex-col gap-3 sm:flex-row scroll-mb-[calc(var(--cf-mode-bar-space,0px)+1.5rem)]"
           data-testid="quiz-nav"
         >
-          {isCorrect && !isLast && (
+          {!isLast && (
             <Button type="button" size="lg" className="flex-1" onClick={handleNext}>
               {t.quiz.next}
               <ChevronRight className="h-4 w-4" aria-hidden="true" />

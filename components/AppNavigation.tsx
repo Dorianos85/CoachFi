@@ -29,7 +29,7 @@ import {
 
 import type { LucideIcon } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { getUser, getDisplayName } from "@/lib/user";
@@ -384,7 +384,14 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
   const copy = getLocalizedContent(locale);
   const shellCopy = pickLocalized(SHELL_COPY, locale);
   const { requiredAccepted, openSettings } = useConsent();
-  const { loaded: modeLoaded, modeRecord, isKidsMode, openSettings: openModeSettings } = useMode();
+  const { loaded: modeLoaded, modeRecord, isKidsMode, selectKidsMode, openSettings: openModeSettings } = useMode();
+  const router = useRouter();
+  const childView = isKidsMode || pathname === "/kids";
+  const sharedPage = ["/kids", "/play", "/privacy", "/terms", "/accessibility"].includes(pathname);
+  const leaveAdultPage = isKidsMode && !sharedPage;
+  useEffect(() => {
+    if (leaveAdultPage) router.replace("/kids");
+  }, [leaveAdultPage, router]);
   const [highContrast, setHighContrast] = useState(false);
   const [textScale, setTextScale] = useState<TextScale>("normal");
   const [accessibilityLoaded, setAccessibilityLoaded] = useState(false);
@@ -478,8 +485,8 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
       icon: navIcons[key],
     };
   };
-  const navGroups = isKidsMode ? KIDS_NAV_GROUPS : NAV_GROUPS;
-  const mobileNavKeys: NavKey[] = isKidsMode ? ["kids"] : ["home", "healthCheck", "challenge", "coach", "kids"];
+  const navGroups = childView ? KIDS_NAV_GROUPS : NAV_GROUPS;
+  const mobileNavKeys: NavKey[] = childView ? ["kids"] : ["home", "healthCheck", "challenge", "coach", "kids"];
   const mobileNavItems = mobileNavKeys.map((key) => {
     const item = getNavItem(key);
     const short = MOBILE_LABEL_OVERRIDES[key]?.[locale];
@@ -504,15 +511,15 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
       </a>
 
       <header className="sticky top-0 z-40 border-b border-border-subtle bg-surface/95 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-2 px-4 py-3 lg:gap-3 lg:px-6">
+        <div className="mx-auto flex max-w-[1480px] flex-wrap items-center justify-between gap-1 px-2 py-2 sm:gap-2 sm:px-4 lg:gap-3 lg:px-6">
 
           <Link
-            href="/"
+            href={childView ? "/kids" : "/"}
             className="flex shrink-0 items-center gap-3 rounded-lg p-1 text-left focus-visible:outline-none focus-visible:ring-[length:var(--cfx-ring-width)] focus-visible:ring-focus focus-visible:ring-offset-2"
             aria-label={shellCopy.homeAria}
           >
             <span className="cf-logo-tile inline-flex items-center rounded-lg px-2 py-1.5">
-              <Logo size={26} />
+              <Logo size="clamp(17px, 5vw, 26px)" />
             </span>
             <span className="hidden max-w-[14rem] truncate text-xs font-bold text-muted sm:block">{copy.appSubtitle}</span>
           </Link>
@@ -529,8 +536,10 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
               </button>
             ) : null}
             {/* Local progress is shown to everyone, signed in or not. */}
-            <HeaderProgress tokenBalance={tokenBalance} tokenUnit={t.common.tokenUnit} />
-            {cdpEnabled ? <HeaderAccount locale={locale} /> : <AccountButton />}
+            {modeLoaded && !childView && <>
+              <HeaderProgress tokenBalance={tokenBalance} tokenUnit={t.common.tokenUnit} />
+              {cdpEnabled ? <HeaderAccount locale={locale} /> : <AccountButton />}
+            </>}
             <LanguageSwitcher />
             <AccessibilityToggle
               highContrast={highContrast}
@@ -546,12 +555,12 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
       <div className="relative mx-auto flex max-w-[1480px] gap-6 px-4 pb-28 pt-6 lg:px-6">
         <aside className="hidden w-64 shrink-0 lg:block" aria-label={shellCopy.primaryNav}>
           <div className="glass-panel sticky top-24 rounded-card p-3">
-            <PlanScoreCard
+            {modeLoaded && !childView && <PlanScoreCard
               copy={copy}
               planScore={planScore}
               healthScore={healthScore}
               demoBadge={shellCopy.demoBadge}
-            />
+            />}
 
             <div className="space-y-1.5">
               {navGroups.map((group) => {
@@ -563,6 +572,7 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
                       return (
                         <NavLink
                           key={item.href}
+                          onNavigate={key === "kids" && !isKidsMode ? selectKidsMode : undefined}
                           item={item}
                           active={getIsActive(pathname, item.href)}
                           badge={key === "review" && reviewDue > 0 ? reviewDue : undefined}
@@ -599,13 +609,13 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
         >
-          {children}
+          {(modeLoaded ? !leaveAdultPage : sharedPage && pathname !== "/kids") && children}
         </motion.main>
       </div>
 
       {/* Below every modal (consent z-90, mode gate z-85, dialogs) so their buttons
           stay clickable on phones; above page content and the Mila dock (z-45). */}
-      {pathname !== "/play" && <nav
+      {pathname !== "/play" && !childView && <nav
         className="fixed bottom-3 left-3 right-3 z-[49] rounded-card border border-border-subtle bg-surface p-2 shadow-soft lg:hidden"
         aria-label={shellCopy.mobileNav}
       >
@@ -617,8 +627,9 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
             <Link
               key={item.href}
               href={item.href}
+              onNavigate={item.key === "kids" ? selectKidsMode : undefined}
               className={cn(
-                "flex min-h-16 flex-col items-center justify-center gap-1 rounded-card px-1.5 py-2 text-center text-[11px] font-bold leading-tight text-muted focus-visible:outline-none focus-visible:ring-[length:var(--cfx-ring-width)] focus-visible:ring-focus",
+                "flex min-h-12 flex-col items-center justify-center gap-1 rounded-card px-0.5 py-1 text-center text-[11px] font-bold leading-tight text-muted focus-visible:outline-none focus-visible:ring-[length:var(--cfx-ring-width)] focus-visible:ring-focus",
                 getIsActive(pathname, item.href) && "bg-area-learn text-text"
               )}
               aria-current={getIsActive(pathname, item.href) ? "page" : undefined}
@@ -634,10 +645,10 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
       <ModeGate />
       {!["/play", "/stories"].includes(pathname) && <ModeSwitcherBar highContrast={highContrast} />}
       <OnboardingModal
-        enabled={pathname !== "/play" && requiredAccepted && modeLoaded && modeRecord?.mode === "adult"}
+        enabled={!childView && pathname !== "/play" && requiredAccepted && modeLoaded && modeRecord?.mode === "adult"}
         onDone={() => setUserName(getDisplayName(getUser()))}
       />
-      {modeRecord?.mode === "adult" && !["/play", "/stories", "/coach"].includes(pathname) && <NotificationBanner />}
+      {modeRecord?.mode === "adult" && pathname === "/" && <NotificationBanner />}
       <ConsentManager />
 
       <footer className="relative border-t border-border-subtle bg-surface px-4 py-6 text-sm leading-6 text-muted lg:px-6">
@@ -823,14 +834,17 @@ function NavLink({
   item,
   active,
   badge,
+  onNavigate,
 }: {
   item: { href: string; label: string; icon: LucideIcon };
   active: boolean;
   badge?: number;
+  onNavigate?: () => void;
 }) {
   return (
     <Link
       href={item.href}
+      onNavigate={onNavigate}
       aria-current={active ? "page" : undefined}
       className={cn(
         "flex min-h-12 w-full items-center gap-3 rounded-card px-3 py-3 text-left text-sm font-bold text-muted transition hover:bg-surface focus-visible:outline-none focus-visible:ring-[length:var(--cfx-ring-width)] focus-visible:ring-focus",

@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/context/LanguageContext";
 import { getUser, saveUser } from "@/lib/user";
+import { useModalFocus } from "@/hooks/useModalFocus";
 
 export function OnboardingModal({ enabled = true, onDone }: { enabled?: boolean; onDone?: () => void }) {
   const { t } = useLanguage();
@@ -13,6 +14,7 @@ export function OnboardingModal({ enabled = true, onDone }: { enabled?: boolean;
   const [step, setStep] = useState<1 | 2>(1);
   const [name, setName] = useState("");
   const [goal, setGoal] = useState("");
+  const focus = useModalFocus(open && enabled, handleSkip);
 
   useEffect(() => {
     if (!enabled) return;
@@ -37,7 +39,7 @@ export function OnboardingModal({ enabled = true, onDone }: { enabled?: boolean;
 
   return (
     <AnimatePresence>
-      {open && (
+      {open && enabled && (
         <>
           <motion.div
             initial={{ opacity: 0 }}
@@ -54,6 +56,9 @@ export function OnboardingModal({ enabled = true, onDone }: { enabled?: boolean;
             exit={{ opacity: 0, scale: 0.92, y: 20 }}
             transition={{ type: "spring", stiffness: 320, damping: 26 }}
             role="dialog"
+            aria-label={step === 1 ? t.onboarding.step1Title : t.onboarding.step2Title}
+            ref={focus}
+            tabIndex={-1}
             aria-modal="true"
             className="relative w-full max-w-md"
           >
@@ -83,7 +88,7 @@ export function OnboardingModal({ enabled = true, onDone }: { enabled?: boolean;
                       <p className="break-words text-2xl font-black leading-tight text-text">{t.onboarding.step1Title}</p>
                       <p className="mt-2 break-words text-sm leading-6 text-muted">{t.onboarding.step1Desc}</p>
                       <input
-                        autoFocus
+                        aria-label={t.onboarding.step1Title}
                         type="text"
                         value={name}
                         onChange={(e) => setName(e.target.value)}

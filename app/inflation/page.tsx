@@ -77,6 +77,7 @@ export default function InflationPage() {
   return (
     <section aria-labelledby="inflation-title">
       <SectionHeader
+        id="inflation-title"
         eyebrow={t.inflation.eyebrow}
         title={copy.inflation.title}
         description={pickLocalized(inflationSubtitle, locale)}

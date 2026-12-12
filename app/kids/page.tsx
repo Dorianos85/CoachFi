@@ -1,13 +1,13 @@
 "use client";
 
-import { motion, AnimatePresence, useAnimation } from "framer-motion";
-import { PiggyBank } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { ChevronDown, PiggyBank } from "lucide-react";
+import { useEffect, useState } from "react";
 
 import { IncomeJarPlanner } from "@/components/IncomeJarPlanner";
 import { SectionHeader } from "@/components/SectionHeader";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
+import { useConsent } from "@/context/ConsentContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { PlayInvite } from "@/components/PlayInvite";
 import { useMode } from "@/context/ModeContext";
@@ -39,8 +39,8 @@ const KIDS_PAGE_COPY: LocalizedMap<{
     milestones: { 3: "⚡ Great! You earned 3 stars!", 5: "🏅 Young Financier badge unlocked!", 7: "🔥 Amazing! You're on the right track!", 10: "🎉 CHAMPION! You collected all the stars!" },
   },
   pl: {
-    modeActive: "Kids Mode aktywny. Portfel, NFT, ranking i swobodny AI Coach są poza tym trybem.",
-    toGoal: "{pct}% do celu",
+    modeActive: "Tryb dziecięcy jest aktywny. Portfel, NFT, ranking i swobodny czat z AI są wyłączone.",
+    toGoal: "{pct}% celu",
     tip: "Każda zaoszczędzona złotówka to mała supermoc. Im wcześniej zaczniesz — tym więcej urośnie!",
     milestones: { 3: "⚡ Super! Zdobyłeś 3 gwiazdki!", 5: "🏅 Odznaka Młodego Finansisty odblokowana!", 7: "🔥 Niesamowite! Jesteś na dobrej drodze!", 10: "🎉 MISTRZ! Zebrałeś wszystkie gwiazdki!" },
   },
@@ -91,7 +91,7 @@ const KIDS_PAGE_COPY: LocalizedMap<{
 const STAR_MILESTONE_SPEECH: Record<string, Record<number, string>> = {
   en: {
     3:  "Amazing! You earned 3 stars! You're a real money hero!",
-    5:  "Wow! Young Financial Expert badge unlocked! Keep going!",
+    5:  "Wow! Money Star badge unlocked! Keep going!",
     7:  "Incredible! 7 stars! You're almost a savings champion!",
     10: "You did it! All 10 stars! You are a true money master!",
   },
@@ -213,6 +213,39 @@ const STAR_EARN_SPEECH: Record<string, string[]> = {
 
 const JAR_GOAL = 100;
 const JAR_SAVED = 45;
+const STAR_KEY = "coachfi-kids-stars-v1";
+const STAR_GOAL = 10;
+
+const starLabels = {
+  en: ["Earn one star per lesson each day. Get a badge at 5 and fill the sky at 10!", "Star earned today", "Example", "All 10 stars collected!"],
+  pl: ["Z każdej lekcji możesz dostać jedną gwiazdkę dziennie. Za 5 masz odznakę, za 10 całe niebo!", "Gwiazdka na dziś zdobyta", "Przykład", "Masz już 10 gwiazdek!"],
+  es: ["Una estrella por lección al día. ¡Con 5 ganas una insignia y con 10 completas el cielo!", "Estrella de hoy ganada", "Ejemplo", "¡Tienes las 10 estrellas!"],
+  fr: ["Une étoile par leçon et par jour. À 5, tu as un badge et à 10, tout le ciel !", "Étoile du jour gagnée", "Exemple", "Tu as les 10 étoiles !"],
+  ja: ["1日1レッスンにつき星1つ。5つでバッジ、10個で満天の星！", "今日の星を獲得", "例", "星が10個集まったよ！"],
+  zh: ["每天每课可得一颗星。五颗星获得徽章，十颗星点亮天空！", "已获得今日之星", "示例", "已集齐十颗星！"],
+  hi: ["हर दिन हर पाठ पर एक तारा। 5 पर बैज और 10 पर पूरा आसमान!", "आज का तारा मिला", "उदाहरण", "सभी 10 तारे मिल गए!"],
+  "pt-BR": ["Uma estrela por aula por dia. Com 5 você ganha um selo e com 10 completa o céu!", "Estrela de hoje conquistada", "Exemplo", "Você ganhou as 10 estrelas!"],
+  tr: ["Her gün ders başına bir yıldız. 5 yıldızla rozet, 10 yıldızla tüm gökyüzü!", "Bugünün yıldızını aldın", "Örnek", "10 yıldızın hepsini topladın!"],
+};
+
+function localDay() {
+  const date = new Date();
+  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].join("-");
+}
+
+// Keep at most ten distinct day/lesson pairs on this device. No account or voice data.
+function readStars(moduleIds: string[], fallback: string[] = []) {
+  try {
+    const raw: unknown = JSON.parse(localStorage.getItem(STAR_KEY) ?? "[]");
+    if (!Array.isArray(raw)) return [];
+    return [...new Set(raw.filter((entry): entry is string =>
+      typeof entry === "string" && /^\d{4}-\d{1,2}-\d{1,2}:[a-z-]+$/.test(entry) &&
+      moduleIds.includes(entry.split(":")[1]),
+    ))].slice(0, STAR_GOAL);
+  } catch {
+    return fallback;
+  }
+}
 
 // Random positions for burst particles (seeded so stable per-render)
 const BURST_ANGLES = [0, 45, 90, 135, 180, 225, 270, 315];
@@ -287,11 +320,11 @@ function MilestoneToast({ message }: { message: string | null }) {
       {message && (
         <motion.div
           key={message}
-          initial={{ opacity: 0, y: -40, scale: 0.85 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -24, scale: 0.9 }}
-          transition={{ type: "spring", stiffness: 380, damping: 22 }}
-          className="fixed left-1/2 top-20 z-50 -translate-x-1/2 rounded-2xl bg-white px-6 py-4 text-center text-lg font-black text-text shadow-2xl"
+          role="status"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          className="pointer-events-none fixed left-1/2 top-20 z-50 w-max max-w-[90vw] -translate-x-1/2 rounded-2xl bg-white px-6 py-4 text-center text-lg font-black text-text shadow-2xl"
         >
           {message}
         </motion.div>
@@ -324,151 +357,188 @@ function CoinDrop({ active }: { active: boolean }) {
 export default function KidsPage() {
   const { t, locale } = useLanguage();
   const { isKidsMode } = useMode();
+  const { requiredAccepted, hasOptionalConsent } = useConsent();
+  const canNarrate = requiredAccepted && hasOptionalConsent("voice");
+  const reduced = useReducedMotion();
   const pageCopy = pickLocalized(KIDS_PAGE_COPY, locale);
+  const [rule, earned, example, complete] = starLabels[locale];
   const { speak } = useVoice();
-  const [stars, setStars] = useState(3);
+  const [awards, setAwards] = useState<string[]>([]);
+  const [day, setDay] = useState("");
+  const stars = awards.length;
   const [activeModule, setActiveModule] = useState<string | null>(null);
   const [burst, setBurst] = useState<{ x: number; y: number; id: number } | null>(null);
   const [milestone, setMilestone] = useState<string | null>(null);
   const [coinDrop, setCoinDrop] = useState(false);
-  const earnButtonRef = useRef<HTMLButtonElement | null>(null);
+
+  useEffect(() => {
+    function sync() {
+      setAwards(readStars(t.kids.modules.map(mod => mod.id)));
+    }
+    let timer: number;
+    function updateDay() {
+      window.clearTimeout(timer);
+      setDay(localDay());
+      const midnight = new Date();
+      midnight.setHours(24, 0, 0, 0);
+      timer = window.setTimeout(updateDay, midnight.getTime() - Date.now() + 50);
+    }
+    function onStorage(event: StorageEvent) {
+      if (event.key === STAR_KEY || event.key === null) sync();
+    }
+    sync();
+    updateDay();
+    window.addEventListener("storage", onStorage);
+    window.addEventListener("focus", updateDay);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("storage", onStorage);
+      window.removeEventListener("focus", updateDay);
+    };
+  }, [t.kids.modules]);
 
   const modules = t.kids.modules.map((mod, i) => ({
     ...mod,
+    copy: mod.id === "stars-badges" ? rule : mod.copy,
+    example: mod.id === "giving" && locale === "pl" ? "2 zł tygodniowo przez 52 tygodnie daje 104 zł na pomoc innym!" : mod.example,
     theme: MODULE_THEMES[i],
   }));
 
-  const handleModuleOpen = useCallback(
-    (mod: typeof modules[number], isOpening: boolean) => {
-      setActiveModule(isOpening ? mod.id : null);
-      if (isOpening) {
-        void speak(`${mod.title}. ${mod.copy}`, { locale }).catch(() => {});
+  function handleEarnStar(button: HTMLButtonElement, moduleId: string) {
+      const currentDay = localDay();
+      setDay(currentDay);
+      const key = `${currentDay}:${moduleId}`;
+      const existing = [...new Set([...readStars(modules.map(mod => mod.id), awards), ...awards])].slice(0, STAR_GOAL);
+      if (existing.includes(key) || existing.length >= STAR_GOAL) {
+        setAwards(existing);
+        return;
       }
-    },
-    [locale, speak]
-  );
-
-  const handleEarnStar = useCallback(
-    (e: React.MouseEvent) => {
-      e.stopPropagation();
-
-      const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+      const updated = [...existing, key];
+      setAwards(updated);
+      try {
+        localStorage.setItem(STAR_KEY, JSON.stringify(updated));
+      } catch {
+        // Storage can be disabled. Keep this session playable.
+      }
+      const rect = button.getBoundingClientRect();
       setBurst({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2, id: Date.now() });
       setTimeout(() => setBurst(null), 900);
 
       setCoinDrop(true);
       setTimeout(() => setCoinDrop(false), 700);
 
-      const next = Math.min(stars + 1, 10);
-      setStars(next);
+      const next = updated.length;
       setActiveModule(null);
+      document.getElementById(`lesson-${moduleId}`)?.focus({ preventScroll: true });
 
       const milestoneSpeech = STAR_MILESTONE_SPEECH[locale]?.[next];
       if (milestoneSpeech) {
-        setMilestone(pickLocalized(KIDS_PAGE_COPY, locale).milestones[next] ?? "");
+        setMilestone(next === 5 ? t.kids.badgeUnlocked : pageCopy.milestones[next] ?? "");
         setTimeout(() => setMilestone(null), 3200);
-        void speak(milestoneSpeech, { locale }).catch(() => {});
-      } else {
+        if (canNarrate) void speak(milestoneSpeech, { locale }).catch(() => {});
+      } else if (canNarrate) {
         const phrases = STAR_EARN_SPEECH[locale] ?? STAR_EARN_SPEECH.en ?? [];
         const phrase = phrases[Math.floor(Math.random() * phrases.length)];
         if (phrase) void speak(phrase, { locale }).catch(() => {});
       }
-    },
-    [stars, locale, speak]
-  );
+  }
 
   return (
     <section aria-labelledby="kids-title" className="relative">
-      <FloatingBg />
-      {burst && <StarBurst x={burst.x} y={burst.y} active={true} key={burst.id} />}
+      {!reduced && <FloatingBg />}
+      {!reduced && burst && <StarBurst x={burst.x} y={burst.y} active={true} key={burst.id} />}
       <MilestoneToast message={milestone} />
 
       <SectionHeader
+        id="kids-title"
+        soundtrack="study"
         eyebrow={t.kids.eyebrow}
         title={t.kids.title}
         description={t.kids.description}
         readText={t.kids.readText}
       />
 
-      {isKidsMode && (
-        <div className="mb-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm font-bold leading-6 text-text">
-          {pageCopy.modeActive}
-        </div>
-      )}
-
       <div className="mb-6"><PlayInvite /></div>
-      <IncomeJarPlanner mode="kids" className="mb-6" />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">
 
         {/* ── Module grid ── */}
         <div>
-          <h2 className="mb-4 text-xl font-black text-text">{t.kids.modulesTitle}</h2>
-          <div className="grid gap-4 sm:grid-cols-2 md:grid-cols-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-xl font-black text-text">{t.kids.modulesTitle}</h2>
+            <span className="rounded-full bg-area-rewards px-3 py-1 text-sm font-black text-text" role="status">
+              <span className="sr-only">{t.kids.starsTitle}</span> ⭐ {stars} / {STAR_GOAL}
+            </span>
+          </div>
+          <p className="mb-4 mt-2 text-sm font-bold text-muted">{stars === STAR_GOAL ? complete : rule}</p>
+          <div className="grid items-start gap-4 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-2 xl:grid-cols-3">
             {modules.map((mod, idx) => {
               const isOpen = activeModule === mod.id;
+              const collected = awards.includes(`${day}:${mod.id}`);
               return (
                 <motion.div
                   key={mod.id}
-                  layout
-                  initial={{ opacity: 0, y: 20 }}
+                  layout={!reduced}
+                  initial={reduced ? false : { opacity: 0, y: 20 }}
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.3, delay: idx * 0.07 }}
-                  whileHover={{ y: -6, rotate: isOpen ? 0 : 1 }}
-                  whileTap={{ scale: 0.97 }}
-                  role="button"
-                  tabIndex={0}
-                  aria-expanded={isOpen}
-                  onClick={() => handleModuleOpen(mod, !isOpen)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      handleModuleOpen(mod, !isOpen);
-                    }
-                  }}
+                  whileHover={reduced ? undefined : { y: -3 }}
                   className={cn(
-                    "cursor-pointer rounded-3xl border-2 p-5 text-left shadow-sm transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
-                    isOpen ? "border-primary shadow-glow" : mod.theme.card
+                    "rounded-3xl border-2 bg-white text-left shadow-sm transition",
+                    isOpen ? "border-primary shadow-glow" : collected ? "border-emerald-500" : mod.theme.card
                   )}
                 >
-                  {/* Icon bubble */}
+                  <button
+                    id={`lesson-${mod.id}`}
+                    type="button"
+                    aria-expanded={isOpen}
+                    aria-controls={isOpen ? `example-${mod.id}` : undefined}
+                    className="relative block w-full rounded-3xl p-4 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    onClick={() => {
+                      setActiveModule(isOpen ? null : mod.id);
+                      if (!isOpen && canNarrate) void speak(`${mod.title}. ${mod.copy}`, { locale }).catch(() => {});
+                    }}
+                  >
+                  <ChevronDown className={cn("absolute right-4 top-5 h-5 w-5 text-primary", isOpen && "rotate-180")} aria-hidden />
                   <motion.span
                     className={cn(
                       "mb-3 grid h-14 w-14 place-items-center rounded-2xl bg-gradient-to-br text-3xl shadow-sm",
                       mod.theme.bg
                     )}
-                    animate={isOpen ? { rotate: [0, -8, 8, -4, 0] } : {}}
+                    animate={isOpen && !reduced ? { rotate: [0, -8, 8, -4, 0] } : {}}
                     transition={{ duration: 0.5 }}
                   >
                     {mod.theme.icon}
                   </motion.span>
 
                   <span className="block rounded-full bg-white/70 px-2 py-0.5 text-xs font-black uppercase tracking-wide text-muted w-fit">
-                    {mod.badge}
+                    {collected ? `✓ ${earned}` : mod.badge}
                   </span>
                   <span className="mt-2 block text-base font-black text-text">{mod.title}</span>
                   <span className="mt-1 block text-sm leading-5 text-muted">{mod.copy}</span>
+                  </button>
 
                   <AnimatePresence>
                     {isOpen && (
                       <motion.div
-                        initial={{ opacity: 0, height: 0 }}
+                        id={`example-${mod.id}`}
+                        initial={reduced ? false : { opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}
                         exit={{ opacity: 0, height: 0 }}
-                        className="overflow-hidden"
+                        transition={reduced ? { duration: 0 } : undefined}
+                        className="overflow-hidden px-4"
                       >
-                        <p className="mt-3 rounded-2xl bg-white/80 p-3 text-xs font-bold leading-5 text-text">
+                        <p className="mb-3 rounded-2xl bg-area-learn p-3 text-sm font-bold leading-5 text-text">
                           💡 {mod.example}
                         </p>
-                        <Button
-                          ref={idx === 0 ? earnButtonRef : undefined}
+                        {!collected && stars < STAR_GOAL && <Button
                           type="button"
-                          size="sm"
-                          className="mt-3 w-full cf-press rounded-xl bg-area-rewards font-black text-text hover:bg-area-rewards"
-                          onClick={handleEarnStar}
+                          disabled={!day}
+                          className="mb-4 w-full cf-press rounded-xl bg-area-rewards font-black text-text hover:bg-area-rewards"
+                          onClick={event => handleEarnStar(event.currentTarget, mod.id)}
                         >
                           {t.kids.earnStar}
-                        </Button>
+                        </Button>}
                       </motion.div>
                     )}
                   </AnimatePresence>
@@ -490,7 +560,7 @@ export default function KidsPage() {
               aria-live="polite"
               aria-label={t.kids.starsCount.replace("{count}", String(stars))}
             >
-              {Array.from({ length: 10 }).map((_, i) => (
+              {Array.from({ length: STAR_GOAL }).map((_, i) => (
                 <motion.span
                   key={i}
                   initial={false}
@@ -499,7 +569,7 @@ export default function KidsPage() {
                       ? { scale: 1, rotate: 0, filter: "brightness(1)" }
                       : { scale: 0.85, rotate: 0, filter: "brightness(0.5) grayscale(0.8)" }
                   }
-                  whileHover={i < stars ? { scale: 1.3, rotate: 20 } : {}}
+                  whileHover={!reduced && i < stars ? { scale: 1.3, rotate: 20 } : {}}
                   transition={
                     i === stars - 1
                       ? { type: "spring", stiffness: 500, damping: 14 }
@@ -515,7 +585,7 @@ export default function KidsPage() {
 
             <motion.p
               key={stars}
-              initial={{ scale: 1.3, color: "var(--cf-attention)" }}
+              initial={reduced ? false : { scale: 1.3, color: "var(--cf-attention)" }}
               animate={{ scale: 1, color: "var(--cf-text)" }}
               transition={{ duration: 0.4 }}
               className="mt-3 text-2xl font-black"
@@ -532,7 +602,7 @@ export default function KidsPage() {
                   className="overflow-hidden"
                 >
                   <motion.p
-                    animate={{ scale: [1, 1.04, 1] }}
+                    animate={reduced ? {} : { scale: [1, 1.04, 1] }}
                     transition={{ duration: 1.8, repeat: Infinity }}
                     className="mt-2 rounded-2xl bg-white/70 p-3 text-center text-sm font-black text-text"
                   >
@@ -545,13 +615,14 @@ export default function KidsPage() {
 
           {/* Saving jar */}
           <div className="relative overflow-hidden rounded-3xl bg-area-mila p-5 shadow-soft border-2 border-border-subtle">
+            <span className="mb-2 inline-block rounded-full bg-white px-3 py-1 text-xs font-black text-text">{example}</span>
             <h2 className="text-xl font-black text-text">{t.kids.jarTitle}</h2>
             <p className="mt-1 text-sm leading-5 text-muted">{t.kids.jarGoalText}</p>
 
             <div className="relative mt-4 rounded-2xl bg-white/60 p-5 text-center">
-              <CoinDrop active={coinDrop} />
+              <CoinDrop active={!reduced && coinDrop} />
               <motion.div
-                animate={{ y: [0, -7, 0], rotate: [0, 3, -3, 0] }}
+                animate={reduced ? {} : { y: [0, -7, 0], rotate: [0, 3, -3, 0] }}
                 transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
               >
                 <PiggyBank className="mx-auto h-20 w-20 text-primary" aria-hidden="true" />
@@ -585,7 +656,7 @@ export default function KidsPage() {
 
           {/* Quick tip card */}
           <motion.div
-            animate={{ scale: [1, 1.015, 1] }}
+            animate={reduced ? {} : { scale: [1, 1.015, 1] }}
             transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
             className="rounded-3xl bg-area-progress p-5 text-text shadow-soft"
           >
@@ -596,6 +667,8 @@ export default function KidsPage() {
           </motion.div>
         </div>
       </div>
+      <IncomeJarPlanner mode="kids" className="mt-6" />
+      {isKidsMode && <p className="mt-5 text-sm font-bold leading-6 text-muted">{pageCopy.modeActive}</p>}
     </section>
   );
 }

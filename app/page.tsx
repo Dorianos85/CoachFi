@@ -2,9 +2,9 @@
 
 import {
   ArrowRight,
-  Banknote,
   BookOpenCheck,
-  BrainCircuit,
+  Baby,
+  ChevronDown,
   Calculator,
   ChartNoAxesCombined,
   CheckCircle2,
@@ -14,7 +14,7 @@ import {
   Mic,
   PiggyBank,
   ShieldCheck,
-  Sparkles,
+  Target,
   TrendingUp,
   WalletCards,
 } from "lucide-react";
@@ -26,11 +26,10 @@ import { VoiceButton } from "@/components/VoiceButton";
 import { PlayInvite } from "@/components/PlayInvite";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/context/LanguageContext";
+import { useMode } from "@/context/ModeContext";
 import { mockUser } from "@/data/mockUser";
 import { EXAMPLE_SCORE, useHealthSnapshot, type HealthAnswers } from "@/context/progressHooks";
-import { getAllQuestionIds } from "@/lib/allQuestions";
 import { getAllStageProgress } from "@/lib/learningProgress";
-import { getAllCards } from "@/lib/srs";
 import { pickLocalized, type LocalizedMap } from "@/lib/i18n";
 import { dashboardCopy } from "@/lib/dashboardCopy";
 import { formatCurrency, formatNumber, LOCALE_INTL } from "@/lib/utils";
@@ -175,17 +174,17 @@ function ExampleBadge({ label }: { label: string }) {
 }
 
 const routeVisuals = [
-  { icon: ShieldCheck, progress: 53, tone: "var(--cf-area-mila)" },
-  { icon: WalletCards, progress: 68, tone: "var(--cf-area-learn)" },
-  { icon: Landmark, progress: 42, tone: "var(--cf-area-goals)" },
-  { icon: TrendingUp, progress: 28, tone: "var(--cf-area-progress)" },
-  { icon: PiggyBank, progress: 18, tone: "var(--cf-area-rewards)" },
+  { icon: ShieldCheck, tone: "var(--cf-area-mila)" },
+  { icon: WalletCards, tone: "var(--cf-area-learn)" },
+  { icon: Landmark, tone: "var(--cf-area-goals)" },
+  { icon: TrendingUp, tone: "var(--cf-area-progress)" },
+  { icon: PiggyBank, tone: "var(--cf-area-rewards)" },
 ] satisfies Array<{
   icon: LucideIcon;
-  progress: number;
   tone: string;
 }>;
 
+const lessonHrefs = ["/learn/credit-rates", "/learn/long-term-investing", "/learn/saving-habit"];
 const lessonIcons = [CreditCard, ChartNoAxesCombined, PiggyBank] satisfies LucideIcon[];
 
 const spendingSignalsData = [
@@ -203,6 +202,7 @@ type ChartDatum = {
 
 export default function Page() {
   const { t, locale } = useLanguage();
+  const { selectKidsMode } = useMode();
   const copy = pickLocalized(dashboardCopy, locale);
   const intlLocale = LOCALE_INTL[locale] ?? "en-US";
   const fmt = (v: number) => formatCurrency(v, t.currency, intlLocale);
@@ -220,11 +220,10 @@ export default function Page() {
   const [stageProgress, setStageProgress] = useState<Record<string, number>>({});
   useEffect(() => {
     const read = () => {
-      const ids = getAllQuestionIds(locale);
-      setLessonsTotal(ids.length);
-      const seen = new Set(getAllCards().filter((c) => c.repetitions > 0).map((c) => c.id));
-      setLessonsDone(ids.filter((id) => seen.has(id)).length);
-      setStageProgress(Object.fromEntries(getAllStageProgress().map((stage) => [stage.stageId, stage.progressPct])));
+      const stages = getAllStageProgress();
+      setLessonsTotal(stages.length);
+      setLessonsDone(stages.filter((stage) => stage.status === "completed").length);
+      setStageProgress(Object.fromEntries(stages.map((stage) => [stage.stageId, stage.progressPct])));
     };
     read();
     window.addEventListener("coachfi-learning", read);
@@ -235,15 +234,21 @@ export default function Page() {
     };
   }, [locale]);
   const isDemo = realScore === null;
+  const pl = locale === "pl";
+  const custom = pl || locale === "en";
+  const title = custom
+    ? isDemo
+      ? pl ? "Masz dochód. Co dalej?" : "Got paid. Now what?"
+      : pl ? "Twój plan finansowy" : "Your money plan"
+    : copy.hero.title;
+  const intro = custom
+    ? pl ? "Poćwicz z Milą, jak odkładać na cel i zostawić coś na przyjemności."
+         : "Practice saving for a goal with Mila and leave room for fun."
+    : copy.hero.description;
   const shownScore = realScore ?? EXAMPLE_SCORE;
   const scoreArc = Math.round((Math.max(0, Math.min(100, shownScore)) / 100) * 360);
 
-  // Derive the headline metrics from the user's own Health Check answers once
-  // they exist; the hardcoded figures are only a labelled example before that.
-  const metrics = copy.metrics.map((metric, index) => {
-    if (!answers || !derived) {
-      return { ...metric, value: metric.value === "dynamic" ? fmt(840) : metric.value };
-    }
+  const metrics = !derived ? [] : copy.metrics.map((metric, index) => {
     if (index === 0) {
       // Cushion: savings as a share of a 6-month emergency-fund goal.
       const pct = Math.max(0, Math.min(100, Math.round((derived.cushionMonths / 6) * 100)));
@@ -253,11 +258,15 @@ export default function Page() {
       // Monthly surplus: income minus expenses.
       return { ...metric, value: fmt(derived.surplus) };
     }
-    return { ...metric, value: `${lessonsDone}/${lessonsTotal}` };
+    return {
+      ...metric,
+      value: `${lessonsDone}/${lessonsTotal}`,
+      caption: custom ? pl ? "ukończonych etapów" : "stages complete" : metric.caption,
+    };
   });
 
   const nextStepText = !derived
-    ? copy.score.nextText(fmt(500))
+    ? null
     : derived.surplus <= 0
       ? real.nextNoSurplus
       : derived.cushionMonths >= 6
@@ -272,200 +281,119 @@ export default function Page() {
   }));
 
   return (
-    <div className="space-y-8 pb-6" aria-labelledby="dashboard-title">
-      <PlayInvite />
-      <section className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_380px]">
-        <div className="overflow-hidden rounded-lg border border-primary/10 bg-white/90 shadow-soft">
-          <div className="grid gap-0 2xl:grid-cols-[minmax(0,1fr)_310px]">
-            <div className="p-5 md:p-7">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="inline-flex items-center gap-2 rounded-lg border border-primary/15 bg-primary/5 px-3 py-1.5 text-xs font-black uppercase text-primary">
-                  <Sparkles className="h-4 w-4" aria-hidden="true" />
-                  {copy.hero.mapLabel}
-                </span>
-                <span className="rounded-lg bg-accent px-3 py-1.5 text-xs font-black uppercase text-text">
-                  {copy.hero.todayStep}
-                </span>
-              </div>
-
-              <div className="mt-5 flex items-start gap-3">
-                <h1
-                  id="dashboard-title"
-                  className="max-w-3xl break-words text-4xl font-black leading-[1.05] text-text hyphens-auto md:text-5xl"
-                >
-                  {copy.hero.title}
-                </h1>
-                <VoiceButton
-                  text={`${copy.hero.title}. ${copy.hero.description}`}
-                  locale={locale}
-                  variant="icon"
-                  className="mt-1 shrink-0"
-                />
-              </div>
-              <p className="mt-4 max-w-2xl text-base font-semibold leading-7 text-muted md:text-lg">
-                {copy.hero.description}
-              </p>
-
-              <div className="mt-7">
-                {isDemo && (
-                  <p className="mb-2 flex items-center gap-2 text-xs font-bold text-muted">
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-black uppercase tracking-wide text-amber-700">
-                      {demo.badge}
-                    </span>
-                    {demo.note}
-                  </p>
-                )}
-                <div className="grid gap-3 sm:grid-cols-3">
-                  {metrics.map((metric) => (
-                    <Metric key={metric.label} {...metric} />
-                  ))}
-                </div>
-              </div>
-
-              {/* One primary action above the fold — which one depends on
-                  whether the user already has a score. A second, secondary
-                  link covers the next-best action instead of three
-                  competing buttons. */}
-              <div className="mt-7 flex flex-wrap items-center gap-x-5 gap-y-3">
-                {isDemo ? (
-                  <>
-                    <Button asChild size="lg" className="px-6 text-sm font-black shadow-none md:text-[15px]">
-                      <Link href="/health-check">
-                        <Calculator className="h-5 w-5 shrink-0" aria-hidden="true" />
-                        {copy.hero.diagnosis}
-                      </Link>
-                    </Button>
-                    <Link
-                      href="/coach"
-                      className="inline-flex items-center gap-1.5 text-sm font-black text-primary hover:underline"
-                    >
-                      <Mic className="h-4 w-4 shrink-0" aria-hidden="true" />
-                      {copy.hero.voiceDemo}
-                    </Link>
-                  </>
-                ) : (
-                  <>
-                    <Button asChild size="lg" className="px-6 text-sm font-black shadow-none md:text-[15px]">
-                      <Link href="/coach">
-                        <Mic className="h-5 w-5 shrink-0" aria-hidden="true" />
-                        {copy.score.askMila}
-                      </Link>
-                    </Button>
-                    <Link
-                      href="/learn"
-                      className="inline-flex items-center gap-1.5 text-sm font-black text-primary hover:underline"
-                    >
-                      {copy.hero.continueLearning}
-                      <ArrowRight className="h-4 w-4 shrink-0" aria-hidden="true" />
-                    </Link>
-                  </>
-                )}
-              </div>
-            </div>
-
-            <div className="border-t border-primary/10 bg-surface-brand p-5 text-text md:p-6 2xl:border-l 2xl:border-t-0">
-              <div className="flex items-start justify-between gap-4">
-                <div>
-                  <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-black uppercase text-muted">
-                      {isDemo ? copy.score.title : demo.yourScore}
-                    </p>
-                    {isDemo && <ExampleBadge label={demo.badge} />}
-                  </div>
-                  <p className="mt-2 text-6xl font-black leading-none text-text" data-testid="home-score">
-                    {shownScore}
-                  </p>
-                  <p className="mt-1 text-sm font-bold text-muted">{copy.score.outOf}</p>
-                </div>
-                <div
-                  className="grid h-24 w-24 shrink-0 place-items-center rounded-full"
-                  style={{
-                    background: `conic-gradient(var(--cf-grape) 0deg ${scoreArc}deg, var(--cf-surface) ${scoreArc}deg 360deg)`,
-                  }}
-                  aria-hidden="true"
-                >
-                  <div className="grid h-16 w-16 place-items-center rounded-full bg-white text-primary">
-                    <ShieldCheck className="h-7 w-7" aria-hidden="true" />
-                  </div>
-                </div>
-              </div>
-
-              {isDemo && (
-                <p className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-xs font-bold leading-5 text-amber-800">
-                  {demo.note}
-                </p>
-              )}
-
-              <div className="mt-7 rounded-lg bg-white/72 p-4">
-                <p className="text-sm font-black text-text">{copy.score.nextTitle}</p>
-                <p className="mt-2 text-sm font-semibold leading-6 text-muted" data-testid="home-next-step">{nextStepText}</p>
-                <Link
-                  href="/coach"
-                  className="mt-4 inline-flex min-h-10 items-center gap-2 rounded-lg cf-press bg-primary px-4 py-2 text-sm font-black text-on-primary transition hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-                >
-                  {copy.score.askMila}
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </Link>
-              </div>
-            </div>
+    <div className="space-y-5 pb-6 md:space-y-7" aria-labelledby="dashboard-title">
+      <section className={custom ? "grid items-center gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] xl:gap-7" : undefined}>
+        <div>
+          <div className="flex items-start gap-2">
+            <h1 id="dashboard-title" className="text-[1.6rem] font-black leading-[1.1] text-text md:text-4xl xl:text-[2.4rem]">
+              {title}
+            </h1>
+            <VoiceButton text={title + " " + intro} locale={locale} variant="icon" className="shrink-0" />
+          </div>
+          <p className="mt-2 max-w-md text-sm font-semibold leading-5 text-muted md:text-base">{intro}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1">
+            <Button asChild className="min-h-11 px-4 py-2 shadow-none">
+              <Link href="/learn">
+                <BookOpenCheck className="h-4 w-4 shrink-0" aria-hidden />
+                {custom ? pl ? "Lekcje" : "Lessons" : t.nav.learn}
+              </Link>
+            </Button>
+            <Link href="/coach" className="inline-flex min-h-11 items-center gap-1.5 text-sm font-black text-grape hover:underline">
+              <Mic className="h-4 w-4 shrink-0" aria-hidden />
+              {copy.score.askMila}
+            </Link>
           </div>
         </div>
-
-        <CoachPocket copy={copy.coachPocket} />
+        <PlayInvite />
       </section>
 
-      <FinanceRoute
+      <div className="flex flex-wrap gap-x-6 gap-y-1 border-y border-border-subtle py-1 text-sm font-black">
+        <Link href="/challenge" className="inline-flex min-h-11 items-center gap-2 hover:underline">
+          <Target className="h-5 w-5 shrink-0 text-grape" aria-hidden />{t.nav.challenge}
+        </Link>
+        <Link href="/kids" onNavigate={selectKidsMode} className="inline-flex min-h-11 items-center gap-2 hover:underline">
+          <Baby className="h-5 w-5 shrink-0 text-grape" aria-hidden />{t.nav.kids}
+        </Link>
+      </div>
+
+      <section className="rounded-card bg-surface-brand p-4 md:p-6">
+        <div className="flex flex-wrap items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <div className="grid h-16 w-16 shrink-0 place-items-center rounded-full"
+              style={{ background: `conic-gradient(var(--cf-grape) 0deg ${scoreArc}deg, var(--cf-surface) ${scoreArc}deg 360deg)` }}>
+              <span className="flex h-14 w-14 items-baseline justify-center rounded-full bg-white pt-3 text-xl font-black text-text">
+                <span data-testid="home-score">{shownScore}</span>
+                <span className="sr-only"> {copy.score.outOf}</span>
+                <span className="text-[.62rem]" aria-hidden>/100</span>
+              </span>
+            </div>
+            <div>
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+                {isDemo && <ExampleBadge label={demo.badge} />}
+                <h2 className="text-lg font-black leading-tight text-text">{isDemo ? copy.score.title : demo.yourScore}</h2>
+              </div>
+              {isDemo && <p className="mt-1 max-w-lg text-sm font-semibold leading-5 text-muted">
+                {custom ? pl ? "Wynik i plan po podaniu e-maila." : "Enter your email after the check to unlock your score and plan." : demo.note}
+              </p>}
+            </div>
+          </div>
+          <Button asChild variant="outline" className="min-h-11 px-4 py-2">
+            <Link href="/health-check">
+              <Calculator className="h-4 w-4 shrink-0" aria-hidden />
+              {isDemo ? copy.hero.diagnosis : t.nav.healthCheck}
+            </Link>
+          </Button>
+        </div>
+
+        {derived && (
+          <>
+            <div className="mt-5 grid gap-3 sm:grid-cols-3">
+              {metrics.map((metric) => <Metric key={metric.label} {...metric} />)}
+            </div>
+            <div className="mt-4">
+              <h3 className="text-sm font-black text-text">{copy.score.nextTitle}</h3>
+              <p className="mt-1 text-sm font-semibold leading-6 text-muted" data-testid="home-next-step">{nextStepText}</p>
+            </div>
+          </>
+        )}
+      </section>
+
+      {derived && <FinanceRoute
         copy={copy}
         fmt={fmt}
         intlLocale={intlLocale}
         derived={derived}
         stageProgress={stageProgress}
         riskLabels={real.risk}
-        exampleLabel={demo.badge}
-        exampleNote={demo.note}
-      />
+      />}
 
-      <section className="grid gap-6 2xl:grid-cols-[minmax(0,1.15fr)_420px]">
-        <DecisionSimulator copy={copy} fmt={fmt} answers={answers} />
-
-        <div className="grid gap-6">
-          <section className="rounded-lg border border-primary/10 bg-white/90 p-5 shadow-soft">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-black uppercase text-primary">{copy.budget.eyebrow}</p>
-                <h2 className="mt-1 text-2xl font-black text-text">{copy.budget.title}</h2>
-              </div>
-              <ExampleBadge label={demo.badge} />
-            </div>
-            {/* No spending data is ever collected, so this section is always an example. */}
-            <p className="mt-2 text-xs font-bold text-muted">{real.budgetNote}</p>
-
-            <div className="mt-5 space-y-3">
-              {spendingSignals.map((signal) => (
-                <SignalRow key={signal.label} {...signal} />
-              ))}
-            </div>
-          </section>
-
-          <section className="rounded-lg border border-primary/10 bg-white/90 p-5 shadow-soft">
-            <div className="flex items-center justify-between gap-4">
-              <div>
-                <p className="text-xs font-black uppercase text-primary">{copy.lessons.eyebrow}</p>
-                <h2 className="mt-1 text-2xl font-black text-text">{copy.lessons.title}</h2>
-              </div>
-              <Link href="/learn" className="text-sm font-black text-primary hover:underline">
-                {copy.lessons.all}
-              </Link>
-            </div>
-
-            <div className="mt-5 grid gap-3">
-              {copy.lessons.items.map((lesson, index) => (
-                <LessonCard key={lesson.title} {...lesson} icon={lessonIcons[index] ?? PiggyBank} />
-              ))}
-            </div>
-          </section>
+      <section>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-black text-text md:text-2xl">{copy.lessons.title}</h2>
+          <Link href="/learn" className="inline-flex min-h-11 items-center text-sm font-black text-grape hover:underline">
+            {copy.lessons.all}
+          </Link>
+        </div>
+        <div className="mt-2 divide-y divide-border-subtle border-y border-border-subtle">
+          {copy.lessons.items.map((lesson, index) => (
+            <LessonCard key={lesson.title} {...lesson} href={lessonHrefs[index] ?? "/learn"} icon={lessonIcons[index] ?? PiggyBank} />
+          ))}
         </div>
       </section>
+
+      <DecisionSimulator copy={copy} fmt={fmt} answers={answers} />
+
+      <details className="group rounded-card border border-border-subtle bg-white p-4">
+        <summary className="flex min-h-11 cursor-pointer list-none flex-wrap items-center gap-3 font-black text-text">
+          <ExampleBadge label={demo.badge} />
+          {copy.budget.eyebrow}
+          <ChevronDown className="ml-auto h-5 w-5 group-open:rotate-180" aria-hidden />
+        </summary>
+        <p className="mt-2 text-sm font-bold text-muted">{real.budgetNote}</p>
+        <div className="mt-4 grid gap-2 md:grid-cols-2">
+          {spendingSignals.map((signal) => <SignalRow key={signal.label} {...signal} />)}
+        </div>
+      </details>
     </div>
   );
 }
@@ -481,69 +409,10 @@ function Metric({
 }) {
   return (
     <div className="min-w-0 overflow-hidden rounded-lg border border-primary/10 bg-background px-3 py-3">
-      <p className="whitespace-nowrap text-[10px] font-black uppercase tracking-wide text-muted">{label}</p>
-      <p className="mt-1.5 whitespace-nowrap text-xl font-black leading-none text-text">{value}</p>
-      <p className="mt-1 whitespace-nowrap text-xs font-bold text-muted">{caption}</p>
+      <p className="text-[10px] font-black uppercase tracking-wide text-muted">{label}</p>
+      <p className="mt-1.5 text-xl font-black leading-none text-text">{value}</p>
+      <p className="mt-1 text-xs font-bold text-muted">{caption}</p>
     </div>
-  );
-}
-
-function CoachPocket({ copy }: { copy: DashboardCopy["coachPocket"] }) {
-  const coachActions = copy.actions.map((action, index) => ({
-    ...action,
-    icon: [BrainCircuit, Banknote, BookOpenCheck][index] ?? BrainCircuit,
-  }));
-
-  return (
-    <aside
-      className="self-start rounded-lg border border-primary/10 bg-white/90 p-5 shadow-soft"
-      aria-labelledby="coach-pocket-title"
-    >
-      <div className="flex items-center gap-4">
-        <div className="grid h-16 w-16 shrink-0 place-items-center overflow-hidden rounded-full bg-area-mila">
-          <img src="/brand/mila/mila-head-neutral.svg" alt={copy.alt} className="h-14 w-14 object-contain" />
-        </div>
-        <div>
-          <p className="text-xs font-black uppercase text-primary">{copy.eyebrow}</p>
-          <h2 id="coach-pocket-title" className="text-2xl font-black text-text">
-            {copy.title}
-          </h2>
-        </div>
-      </div>
-
-      <div className="mt-5 rounded-lg bg-background p-4">
-        <p className="text-sm font-semibold leading-6 text-muted">{copy.briefing}</p>
-      </div>
-
-      <div className="mt-5 grid gap-3">
-        {coachActions.map((action) => (
-          <CoachAction key={action.href} href={action.href} icon={action.icon} label={action.label} />
-        ))}
-      </div>
-    </aside>
-  );
-}
-
-function CoachAction({
-  href,
-  icon: Icon,
-  label,
-}: {
-  href: string;
-  icon: LucideIcon;
-  label: string;
-}) {
-  return (
-    <Link
-      href={href}
-      className="flex min-h-12 items-center justify-between gap-3 rounded-lg border border-primary/10 bg-white px-4 py-3 text-sm font-black text-text transition hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-    >
-      <span className="flex items-center gap-3">
-        <Icon className="h-5 w-5 text-primary" aria-hidden="true" />
-        {label}
-      </span>
-      <ArrowRight className="h-4 w-4 text-muted" aria-hidden="true" />
-    </Link>
   );
 }
 
@@ -554,25 +423,17 @@ function FinanceRoute({
   derived,
   stageProgress,
   riskLabels,
-  exampleLabel,
-  exampleNote,
 }: {
   copy: DashboardCopy;
   fmt: (value: number) => string;
   intlLocale: string;
-  derived: ReturnType<typeof deriveFromAnswers> | null;
+  derived: ReturnType<typeof deriveFromAnswers>;
   stageProgress: Record<string, number>;
   riskLabels: Record<DebtLevel, string>;
-  exampleLabel: string;
-  exampleNote: string;
 }) {
   const clampPct = (value: number) => Math.max(0, Math.min(100, Math.round(value)));
   const steps = copy.route.steps.map((step, index) => {
     const visual = routeVisuals[index];
-    if (!derived) {
-      // Illustrative example, labelled as such above the grid.
-      return { ...step, ...visual, subtitle: step.surplus ? `${fmt(840)} ${step.subtitle}` : step.subtitle };
-    }
     if (index === 0) {
       const months = Math.round(derived.cushionMonths * 10) / 10;
       return {
@@ -609,19 +470,18 @@ function FinanceRoute({
       <div className="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <p className="text-xs font-black uppercase text-primary">{copy.route.eyebrow}</p>
-            {!derived && <ExampleBadge label={exampleLabel} />}
+            <p className="text-xs font-black uppercase text-grape">{copy.route.eyebrow}</p>
           </div>
           <h2 id="route-title" className="mt-1 text-2xl font-black text-text">
             {copy.route.title}
           </h2>
         </div>
         <p className="max-w-xl text-sm font-semibold leading-6 text-muted">
-          {derived ? copy.route.description : exampleNote}
+          {copy.route.description}
         </p>
       </div>
 
-      <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="mt-6 grid grid-cols-1 gap-3 min-[400px]:grid-cols-2 sm:grid-cols-3 xl:grid-cols-5">
         {steps.map((step, index) => (
           <RouteStep key={step.title} step={step} index={index} total={steps.length} />
         ))}
@@ -679,6 +539,7 @@ function DecisionSimulator({
   fmt: (value: number) => string;
   answers: HealthAnswers | null;
 }) {
+  const { locale } = useLanguage();
   const [monthlySaving, setMonthlySaving] = useState(900);
   const [years, setYears] = useState(15);
   const [overpayment, setOverpayment] = useState(400);
@@ -737,6 +598,12 @@ function DecisionSimulator({
           {copy.simulator.badge}
         </span>
       </div>
+
+      {!answers && <p className="mt-3 text-sm font-semibold text-muted">
+        {locale === "pl" ? "Symulacja na przykładowych danych. Przesuń suwaki i porównaj wyniki."
+          : locale === "en" ? "This simulation uses sample data. Move the sliders to compare outcomes."
+          : pickLocalized(demoCopy, locale).note}
+      </p>}
 
       <div className="mt-6 grid gap-6 2xl:grid-cols-[310px_minmax(0,1fr)]">
         <div className="space-y-5">
@@ -978,11 +845,13 @@ function GrowthChart({
 }
 
 function LessonCard({
+  href,
   title,
   time,
   tag,
   icon: Icon,
 }: {
+  href: string;
   title: string;
   time: string;
   tag: string;
@@ -990,10 +859,10 @@ function LessonCard({
 }) {
   return (
     <Link
-      href="/learn"
-      className="flex min-h-20 items-center gap-4 rounded-lg border border-primary/10 bg-background p-4 transition hover:-translate-y-0.5 hover:border-primary/25 hover:shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      href={href}
+      className="flex min-h-16 items-center gap-3 py-3 transition hover:bg-surface-brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
     >
-      <span className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-primary text-on-primary">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-full bg-area-learn text-text">
         <Icon className="h-5 w-5" aria-hidden="true" />
       </span>
       <span className="min-w-0 flex-1">

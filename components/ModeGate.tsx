@@ -3,7 +3,8 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { Baby, ShieldCheck, UserRoundCheck, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useModalFocus } from "@/hooks/useModalFocus";
 
 import { Button } from "@/components/ui/button";
 import { useConsent } from "@/context/ConsentContext";
@@ -27,27 +28,27 @@ const COPY: LocalizedMap<{
   en: {
     eyebrow: "Choose mode",
     title: "Who is using Coach FI?",
-    intro: "Coach FI separates adult learning from Kids Mode so children do not see wallets, leaderboards or free-form AI coaching.",
+    intro: "Choose a space to begin. You can switch later.",
     adultTitle: "Adult Mode",
-    adultBody: "Full financial education, Mila AI Coach, daily challenges, coins, rewards and optional certificates.",
+    adultBody: "Try a budget story, take a lesson or talk to Mila.",
     adultConfirm: "I am an adult or I am using the app as a responsible guardian.",
     adultButton: "Enter Adult Mode",
     kidsTitle: "Kids Mode",
-    kidsBody: "Safe lessons, stars, saving jar and predefined voice narration. No wallet, no public leaderboard and no free-form AI advice.",
+    kidsBody: "Play with four animals and earn stars. No open chat or wallet.",
     kidsButton: "Enter Kids Mode",
     close: "Close mode selector",
   },
   pl: {
     eyebrow: "Wybór trybu",
     title: "Kto korzysta z Coach FI?",
-    intro: "Coach FI oddziela naukę dorosłych od Kids Mode, żeby dziecko nie widziało portfela, rankingów ani swobodnego coachingu AI.",
+    intro: "Wybierz tryb na start. Możesz go później zmienić.",
     adultTitle: "Tryb dorosły",
-    adultBody: "Pełna edukacja finansowa, Mila AI Coach, wyzwania dnia, coiny, nagrody i opcjonalne certyfikaty.",
+    adultBody: "Zaplanuj budżet koncertu, zacznij lekcję lub porozmawiaj z Milą.",
     adultConfirm: "Mam 18 lat lub korzystam z aplikacji jako odpowiedzialny opiekun.",
     adultButton: "Wejdź w tryb dorosły",
-    kidsTitle: "Kids Mode",
-    kidsBody: "Bezpieczne lekcje, gwiazdki, słoik oszczędzania i gotowe narracje głosowe. Bez portfela, publicznego rankingu i swobodnych porad AI.",
-    kidsButton: "Wejdź w Kids Mode",
+    kidsTitle: "Tryb dziecięcy",
+    kidsBody: "Graj ze zwierzakami i zdobywaj gwiazdki. Bez otwartego czatu i portfela.",
+    kidsButton: "Wejdź w tryb dziecięcy",
     close: "Zamknij wybór trybu",
   },
   ja: {
@@ -161,6 +162,8 @@ export function ModeGate() {
 
   const forcedOpen = consentLoaded && requiredAccepted && modeLoaded && !modeRecord;
   const open = forcedOpen || settingsOpen;
+  const focus = useModalFocus(open, forcedOpen ? undefined : closeSettings);
+  useEffect(() => { if (!open) setAdultChecked(false); }, [open]);
 
   function enterAdult() {
     if (!adultChecked) return;
@@ -189,6 +192,8 @@ export function ModeGate() {
             exit={{ opacity: 0 }}
           />
           <motion.section
+            ref={focus}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="mode-gate-title"
@@ -217,8 +222,7 @@ export function ModeGate() {
               <p className="mt-2 max-w-3xl text-sm font-semibold leading-6 text-muted">{copy.intro}</p>
             </div>
 
-            {/* Extra bottom space below lg keeps the last button clear of the fixed mobile nav. */}
-            <div className="grid min-h-0 gap-4 overflow-y-auto p-5 pb-28 md:grid-cols-2 lg:pb-5">
+            <div className="mode-options grid min-h-0 gap-3 overflow-y-auto p-3 md:grid-cols-2 md:p-5">
               <div className="rounded-lg border border-primary/10 bg-primary/5 p-5">
                 <span className="grid h-12 w-12 place-items-center rounded-lg bg-primary text-on-primary">
                   <UserRoundCheck className="h-6 w-6" aria-hidden="true" />

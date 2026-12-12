@@ -13,7 +13,7 @@ import { nextBarState, type BarScrollState } from "@/lib/scrollVisibility";
 
 const COPY: LocalizedMap<{ group: string; option: string; kids: string; adult: string }> = {
   en: { group: "Choose mode", option: "{label} mode", kids: "Kids", adult: "Adult" },
-  pl: { group: "Wybierz tryb", option: "Tryb {label}", kids: "Kids", adult: "Dorosły" },
+  pl: { group: "Wybierz tryb", option: "Tryb {label}", kids: "Dzieci", adult: "Dorosły" },
   es: { group: "Elige el modo", option: "Modo {label}", kids: "Niños", adult: "Adultos" },
   fr: { group: "Choisir le mode", option: "Mode {label}", kids: "Enfants", adult: "Adultes" },
   zh: { group: "选择模式", option: "{label}模式", kids: "儿童", adult: "成人" },
@@ -28,7 +28,7 @@ const OPTIONS: Array<{ mode: CoachFiMode; icon: LucideIcon; home: string }> = [
   { mode: "adult", icon: UserRoundCheck, home: "/" },
 ];
 
-/** Mode switcher pinned to the bottom of the screen in every mode, hidden while scrolling down. */
+/** On adult phones the mobile navigation already offers Kids. Use a single dock. */
 export function ModeSwitcherBar({ highContrast = false }: { highContrast?: boolean }) {
   const { loaded, mode } = useMode();
   // The first-run mode selector handles the very first choice.
@@ -41,7 +41,7 @@ function ModeSwitcherDock({ mode, highContrast }: { mode: CoachFiMode; highContr
   const pathname = usePathname();
   const { locale } = useLanguage();
   const copy = pickLocalized(COPY, locale);
-  const { selectAdultMode, selectKidsMode } = useMode();
+  const { openSettings, selectKidsMode } = useMode();
   const [visible, setVisible] = useState(true);
   const dockRef = useRef<HTMLDivElement | null>(null);
 
@@ -49,16 +49,19 @@ function ModeSwitcherDock({ mode, highContrast }: { mode: CoachFiMode; highContr
   useReservedSpace(dockRef);
 
   function choose(next: CoachFiMode, home: string) {
-    if (next === mode) return;
+    if (next === "adult" && mode === "kids") {
+      openSettings();
+      return;
+    }
+    if (next === mode && pathname !== "/kids") return;
     if (next === "kids") selectKidsMode();
-    else selectAdultMode();
     router.push(home);
   }
 
   return (
     <div
       ref={dockRef}
-      className="mode-switcher-dock pointer-events-none fixed inset-x-0 bottom-0 z-[60] pb-[calc(7rem+env(safe-area-inset-bottom,0px))] pl-3 pr-[calc(5.5rem+env(safe-area-inset-right,0px))] md:pr-[calc(6rem+env(safe-area-inset-right,0px))] lg:flex lg:justify-center lg:px-6 lg:pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))]"
+      className={`mode-switcher-dock pointer-events-none fixed inset-x-0 bottom-0 z-[60] justify-center px-3 pb-[calc(0.75rem+env(safe-area-inset-bottom,0px))] ${mode === "kids" || pathname === "/kids" ? "flex" : "hidden lg:flex"}`}
       data-hidden={visible ? undefined : "true"}
     >
       <div

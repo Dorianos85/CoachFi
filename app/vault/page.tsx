@@ -78,6 +78,7 @@ export default function VaultPage() {
   return (
     <section aria-labelledby="vault-title">
       <SectionHeader
+        id="vault-title"
         eyebrow={copy.eyebrow}
         title={copy.title}
         description={copy.description}

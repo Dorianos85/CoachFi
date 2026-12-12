@@ -1,0 +1,11 @@
+.wrap {position:relative; flex:none}
+.icon,.row button,.action {display:flex; align-items:center; justify-content:center; min-width:44px; min-height:44px; border-radius:16px; font-size:15px; font-weight:900}
+.icon {background:var(--cf-surface); border:2px solid var(--cf-border-subtle); color:var(--cf-grape)}
+.icon[data-on=true],.action {background:#5236ad; color:#fff; border-color:#5236ad}
+.panel {position:absolute; z-index:38; top:calc(100% + 6px); right:0; width:min(268px,calc(100vw - 130px)); min-width:182px; padding:14px; background:var(--cf-surface); border:1px solid var(--cf-border-subtle); border-radius:20px; box-shadow:0 12px 32px #21114830; color:var(--cf-text); font-size:14px; font-weight:700; line-height:1.35}
+.panel small,.panel strong {display:block; text-align:left}
+.panel small {color:var(--cf-text-muted); margin-bottom:4px}
+.row {display:flex; align-items:center; justify-content:space-between; gap:6px; min-height:44px}
+.row input {flex:1; min-width:0; width:100%; min-height:44px; accent-color:var(--cf-grape)}
+.action {width:100%; margin-top:12px; gap:6px}
+.icon:hover,.row button:hover {box-shadow:0 0 0 2px var(--cf-grape)}
