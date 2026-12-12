@@ -150,7 +150,7 @@ Rozdzielam na **agentów produktowych** (dla użytkownika, w aplikacji) i **agen
 ### 5a. Agenci produktowi — rozbicie Mili na wyspecjalizowane persony
 
 Dziś jest jeden monolityczny `MilaVoiceAgent` + jeden `/api/chat`. Propozycja: ta sama infrastruktura
-(ElevenLabs agent + Claude), ale **kontekstowe persony** przełączane automatycznie w zależności od
+(ElevenLabs agent + GPT-OSS 120B), ale **kontekstowe persony** przełączane automatycznie w zależności od
 tego, gdzie w appce jest użytkownik — mniej pracy inżynierskiej niż osobne agenty, dużo większy efekt
 „appka rozumie kontekst".
 

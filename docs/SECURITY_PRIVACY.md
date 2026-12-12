@@ -10,7 +10,7 @@ controller details, processor agreements, transfer mechanisms and retention peri
 - Most user state is stored in browser `localStorage` under `coachfi-*` keys.
 - Required consent is stored in `coachfi-consent-v1`.
 - Optional external processing is separated into four consents:
-  - AI Coach: chat content sent to `/api/chat`.
+  - AI Coach: `/api/chat` may send the message and up to six recent turns to Cerebras and, on failover, the same content to Groq. Groq can also run alone. Confirm provider retention settings separately.
   - Voice: short click-to-play text snippets sent to `/api/tts`.
   - Leaderboard: display name, score and streak sent to Supabase.
   - Blockchain: wallet address and certificate metadata sent to Solana Devnet.

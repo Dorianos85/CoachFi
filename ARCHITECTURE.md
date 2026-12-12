@@ -2,7 +2,7 @@
 
 > **Stack**: Next.js 15 · TypeScript 5 · Tailwind CSS · Framer Motion  
 > **Blockchain**: Solana Devnet · Metaplex Umi Core · Wallet Adapter  
-> **AI**: Anthropic Claude Haiku (streaming) · OpenRouter fallback/provider · ElevenLabs TTS  
+> **AI**: GPT-OSS 120B streaming via Cerebras and Groq · ElevenLabs TTS
 > **Backend**: Supabase (leaderboard) · Next.js API Routes  
 > **Storage**: `localStorage` (all user state, no auth required)
 
@@ -29,8 +29,8 @@ The implementation roadmap and product boundaries are documented here:
 
 Real integrations and fallbacks must be described explicitly. Current verified state:
 
-- Anthropic Claude works when `ANTHROPIC_API_KEY` is configured.
-- OpenRouter is optional and requires `OPENROUTER_API_KEY`.
+- Configure `CEREBRAS_API_KEY` and `GROQ_API_KEY` for live chat with failover.
+- Use [Mila chat](docs/AI_CHAT.md) to verify configuration and streaming.
 - ElevenLabs TTS works through `/api/tts`; browser speech is the fallback.
 - Bank/Open Banking integration is not connected yet; start with manual 6-jar subaccount tracking and add read-only AIS only through licensed providers after explicit consent.
 - Supabase leaderboard is optional and falls back to local data.
@@ -43,7 +43,7 @@ Real integrations and fallbacks must be described explicitly. Current verified s
 Coach FI is a financial education PWA targeting the Colosseum hackathon. It combines:
 
 - A **spaced-repetition quiz system** (SM-2 algorithm) with 8 progressive learning stages
-- An **AI coach "Mila"** powered by Claude Haiku with streaming responses, optional OpenRouter fallback/provider, and ElevenLabs voice
+- An **AI coach "Mila"** with GPT-OSS 120B streaming through Cerebras or Groq, and ElevenLabs voice
 - **NFT certificates** minted on Solana Devnet (Metaplex Core) as proof of learning
 - A **global leaderboard** backed by Supabase with local fallback
 - A **personalizable avatar** with financial shield (hexagonal radar chart)
@@ -51,7 +51,7 @@ Coach FI is a financial education PWA targeting the Colosseum hackathon. It comb
 - Three user modes: Adult, Kids, Accessibility
 - Full i18n: English, Polish, Spanish, French, Simplified Chinese, Japanese, Hindi, Brazilian Portuguese and Turkish
 
-All user data is stored in `localStorage` — no account required. External services (Anthropic, OpenRouter, ElevenLabs, Supabase, Solana) degrade gracefully when API keys are absent. The static Receipt & Invoice Analyzer parses pasted text/OCR and previews attached files only; production OCR/vision should run only after explicit user consent. Financial Crisis Plan content routes users toward human support, official resources and emergency services; it is not a medical, legal or debt-advice substitute.
+Local features use `localStorage`. Live chat needs at least one configured provider. The static Receipt & Invoice Analyzer parses pasted text/OCR and previews attached files only; production OCR/vision should run only after explicit user consent. Financial Crisis Plan content routes users toward human support, official resources and emergency services; it is not a medical, legal or debt-advice substitute.
 
 ---
 
@@ -88,7 +88,7 @@ coach-fi/
 │   ├── partner/page.tsx          # Sponsor/partner info page
 │   │
 │   └── api/
-│       ├── chat/route.ts         # POST — Claude Haiku / OpenRouter chat
+│       ├── chat/route.ts         # POST — Cerebras / Groq text streaming
 │       ├── tts/route.ts          # POST — ElevenLabs TTS audio stream
 │       ├── leaderboard/route.ts  # GET/POST — Supabase leaderboard
 │       └── mint-nft/route.ts     # POST — Metaplex Core NFT mint on Devnet
@@ -208,21 +208,19 @@ All client state lives in `localStorage`. No server-side sessions.
 ## 5. API Routes
 
 ### `POST /api/chat`
-**AI Coach Mila** — Claude Haiku streaming, OpenRouter fallback/provider
+**AI Coach Mila** — GPT-OSS 120B streaming via Cerebras with one possible Groq attempt.
 
 ```typescript
-Request:  { message: string, history: { role, content }[] }
+Request:  { message: string, history?: { role, content }[], locale?: string }
 Response: text/plain chunked stream (text deltas)
-          OR { error, fallback: true } → 503 if provider key missing
+          OR { error, fallback: true } → 503 if no provider is available
 ```
 
-- Model: `claude-haiku-4-5-20251001`
-- Max tokens: 256 (concise 2–4 sentence answers)
-- Context window: last 6 turns (`history.slice(-6)`)
+- Model IDs are fixed to `gpt-oss-120b` on Cerebras and `openai/gpt-oss-120b` on Groq.
+- Completion budget defaults to 2048 tokens per provider and includes reasoning.
+- Up to six alternating user and assistant messages, totaling at most 4000 characters.
 - System prompt: Mila persona, multilingual, no investment advice
-- Provider order: `AI_PROVIDER=openrouter` forces OpenRouter first; otherwise Anthropic is tried first and OpenRouter second.
-- Env: `ANTHROPIC_API_KEY`, optional `ANTHROPIC_MODEL`, `ANTHROPIC_MAX_TOKENS`
-- OpenRouter env: `OPENROUTER_API_KEY`, optional `OPENROUTER_MODEL`, `OPENROUTER_MAX_TOKENS`
+- See [Mila chat](docs/AI_CHAT.md) for rate limits, timeouts and controlled fallback tests.
 
 ---
 
@@ -554,18 +552,11 @@ Font: Nunito for friendly UI text with Noto Sans fallbacks for Polish, Spanish, 
 ```bash
 # .env.local
 
-# ── AI Coach (Claude Haiku streaming) ────────────────────────────────────────
-ANTHROPIC_API_KEY=sk-ant-...
-ANTHROPIC_MODEL=claude-haiku-4-5-20251001
-ANTHROPIC_MAX_TOKENS=256
-# Get at: https://console.anthropic.com/settings/keys
+# AI Coach (server only)
+CEREBRAS_API_KEY=
+GROQ_API_KEY=
+CHAT_MAX_COMPLETION_TOKENS=2048
 
-# Optional OpenRouter fallback/provider
-OPENROUTER_API_KEY=sk-or-v1-...
-OPENROUTER_MODEL=openrouter/auto
-OPENROUTER_MAX_TOKENS=256
-AI_PROVIDER=
-# Set AI_PROVIDER=openrouter to try OpenRouter before Anthropic.
 
 # ── ElevenLabs TTS (Mila voice) ──────────────────────────────────────────────
 ELEVENLABS_API_KEY=sk_...
@@ -619,7 +610,7 @@ Every external service has a defined fallback — the app never breaks without A
 
 | Service | When missing | Fallback behaviour |
 |---------|-------------|-------------------|
-| `ANTHROPIC_API_KEY` | `/api/chat` → 503 | Client uses `matchCoachIntent()` pattern-matching + simulated stream |
+| Both chat keys missing | `/api/chat` → 503 | The coach page displays a localized configuration error |
 | `ELEVENLABS_API_KEY` | `/api/tts` → 503 | `VoiceContext` falls back to `window.speechSynthesis` (browser TTS) |
 | `SUPABASE_*` | `/api/leaderboard` → `configured: false` | `Leaderboard` component shows 5 hardcoded local players |
 | `SOLANA_MINT_KEYPAIR` | `/api/mint-nft` → 503 | `rewards/page.tsx` runs mock mint with 2.2s simulated steps |
@@ -682,14 +673,14 @@ ProgressPath.useEffect()
 ### Coach Chat → Streaming
 ```
 CoachPage.sendMessage(text)
-  → apiHistory.push({ role: "user", content: text })
-  → addStreamingPlaceholder()
-  → streamFromAPI(text, historySnapshot, onChunk, onDone, onFallback)
+  → Local practice without consent, otherwise send the current text and latest complete pairs
+  → Show a typing indicator while waiting for the first chunk
+  → readCoachReply()
       ↓ success
-      appendChunk() per text_delta event
-      finalizeMessage() → apiHistory.push({ role: "assistant", content })
+      update the visible message as text arrives
+      remember the completed pair for the next turn
       ↓ failure
-      simulateStream(matchCoachIntent(text), ...) at 14ms/char
+      show a localized 503 error, offer practice when offline, or mark a partial reply as interrupted
 ```
 
 ---
@@ -750,7 +741,6 @@ vercel               # Auto-detects Next.js, sets NODE_ENV=production
 | `typescript` | ^5.7.2 | Type safety (strict mode) |
 | `tailwindcss` | ^3.4.17 | Utility CSS |
 | `framer-motion` | ^12.0.0 | Animations + page transitions |
-| `@anthropic-ai/sdk` | ^0.95.1 | Claude Haiku streaming (server-side only) |
 | `@supabase/supabase-js` | ^2.105.4 | Leaderboard database |
 | `@metaplex-foundation/mpl-core` | ^1.10.0 | NFT minting (Metaplex Core standard) |
 | `@metaplex-foundation/umi` | ^1.5.1 | Solana transaction builder |

@@ -413,7 +413,7 @@ const pl: LocalizedContent = {
     quickReplies: {},
     fallback:
       "Pewność finansowa zaczyna się od podstaw: wydawaj mniej niż zarabiasz, zbuduj fundusz awaryjny, rozumiej inflację i zautomatyzuj mały nawyk oszczędzania. Od którego kroku zaczynamy?",
-    live: "Mila AI - na żywo (Claude Haiku)",
+    live: "Mila AI - na żywo (GPT-OSS 120B)",
     offline: "Mila AI - tryb lokalny",
     consentNotice: "Zewnętrzny tryb AI jest wyłączony. Mila odpowiada lokalnie bez wysyłania rozmowy do dostawcy AI.",
     changeConsent: "Zmień zgody",
@@ -780,7 +780,7 @@ const fr: LocalizedContent = {
     quickReplies: {},
     fallback:
       "La confiance financière commence par les bases : dépenser moins que ce que l'on gagne, constituer une épargne de précaution, comprendre l'inflation et automatiser une petite habitude d'épargne. Par quelle étape commençons-nous ?",
-    live: "Mila IA - en direct (Claude Haiku)",
+    live: "Mila IA - en direct (GPT-OSS 120B)",
     offline: "Mila IA - mode hors ligne/local",
     consentNotice: "Le mode IA externe est désactivé. Mila répond localement sans envoyer la conversation à un fournisseur d'IA.",
     changeConsent: "Modifier le consentement",
@@ -963,7 +963,7 @@ const zh: LocalizedContent = {
     quickReplies: {},
     fallback:
       "财务自信从基础开始：花得比赚得少、建立应急基金、了解通胀，并让一个小的储蓄习惯自动化。我们从哪一步开始？",
-    live: "Mila AI - 在线（Claude Haiku）",
+    live: "Mila AI - 在线（GPT-OSS 120B）",
     offline: "Mila AI - 离线/本地模式",
     consentNotice: "外部 AI 模式已关闭。Mila 在本地回答，不会把对话发送给 AI 服务商。",
     changeConsent: "更改授权",
@@ -1146,7 +1146,7 @@ const ja: LocalizedContent = {
     quickReplies: {},
     fallback:
       "お金の自信は基本から始まります。収入より少なく使う、緊急資金を作る、インフレを理解する、小さな貯蓄習慣を自動化する。どのステップから始めましょうか？",
-    live: "Mila AI - ライブ（Claude Haiku）",
+    live: "Mila AI - ライブ（GPT-OSS 120B）",
     offline: "Mila AI - オフライン/ローカルモード",
     consentNotice: "外部AIモードはオフです。Milaは会話をAIプロバイダーに送らず、ローカルで答えます。",
     changeConsent: "同意を変更",
@@ -1329,7 +1329,7 @@ const hi: LocalizedContent = {
     quickReplies: {},
     fallback:
       "वित्तीय आत्मविश्वास बुनियादी बातों से शुरू होता है: कमाई से कम खर्च करें, आपातकालीन फंड बनाएं, महंगाई को समझें और बचत की एक छोटी आदत को स्वचालित करें। हम किस कदम से शुरू करें?",
-    live: "Mila AI - लाइव (Claude Haiku)",
+    live: "Mila AI - लाइव (GPT-OSS 120B)",
     offline: "Mila AI - ऑफ़लाइन/स्थानीय मोड",
     consentNotice: "बाहरी AI मोड बंद है। Mila बातचीत को किसी AI प्रदाता को भेजे बिना स्थानीय रूप से जवाब देती है।",
     changeConsent: "सहमति बदलें",
@@ -1512,7 +1512,7 @@ const ptBR: LocalizedContent = {
     quickReplies: {},
     fallback:
       "A confiança financeira começa pelo básico: gastar menos do que você ganha, montar uma reserva de emergência, entender a inflação e automatizar um pequeno hábito de poupar. Por qual passo começamos?",
-    live: "Mila IA - ao vivo (Claude Haiku)",
+    live: "Mila IA - ao vivo (GPT-OSS 120B)",
     offline: "Mila IA - modo offline/local",
     consentNotice: "O modo de IA externa está desligado. A Mila responde localmente, sem enviar a conversa a um provedor de IA.",
     changeConsent: "Alterar consentimento",
@@ -1695,7 +1695,7 @@ const tr: LocalizedContent = {
     quickReplies: {},
     fallback:
       "Finansal özgüven temellerle başlar: kazandığından az harca, acil durum fonu oluştur, enflasyonu anla ve küçük bir birikim alışkanlığını otomatikleştir. Hangi adımla başlayalım?",
-    live: "Mila AI - canlı (Claude Haiku)",
+    live: "Mila AI - canlı (GPT-OSS 120B)",
     offline: "Mila AI - çevrimdışı/yerel mod",
     consentNotice: "Harici AI modu kapalı. Mila, konuşmayı bir AI sağlayıcısına göndermeden yerel olarak yanıt verir.",
     changeConsent: "Onayı değiştir",

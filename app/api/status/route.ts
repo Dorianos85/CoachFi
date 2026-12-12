@@ -50,7 +50,7 @@ export async function GET(req: Request) {
 
   const milaVoice = await resolveMilaVoice();
   const mintKeypair = getMintKeypair();
-  const chatConfigured = hasConfiguredEnv("ANTHROPIC_API_KEY") || hasConfiguredEnv("OPENROUTER_API_KEY");
+  const chatConfigured = hasConfiguredEnv("CEREBRAS_API_KEY") || hasConfiguredEnv("GROQ_API_KEY");
 
   return Response.json(
     {

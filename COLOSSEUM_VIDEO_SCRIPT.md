@@ -70,20 +70,20 @@ Scene 6  │ 1:45–2:00  │ Ask + close          │ 15 sec
 ### Visual
 - Mila avatar center — glowing pulse animation (voice wave)
 - Three partner logos appear below with brief labels
-- ElevenLabs · Claude by Anthropic · Solana
+- ElevenLabs · GPT-OSS 120B · Solana
 
 ### On Screen
 ```
         Meet Mila.
    Your AI financial coach.
 
-   [Claude logo]        [ElevenLabs logo]      [Solana logo]
+   [GPT-OSS 120B]        [ElevenLabs logo]      [Solana logo]
    Streams answers      Reads every word        Mints your proof
 ```
 
 ### Spoken
 > *"Meet Mila — the AI financial coach built on Solana.
-> She's powered by Claude for real financial intelligence,
+> Her chat uses GPT-OSS 120B through Cerebras or Groq,
 > by ElevenLabs so she speaks to you in your language,
 > and by Solana so your achievements are on-chain, forever."*
 
@@ -101,7 +101,7 @@ Screen recording split into 3 rapid cuts:
 **Cut A (0:35–0:45) — AI Coach:**
 - Open `/coach`
 - Type: "What is compound interest?"
-- Show Claude streaming the answer in real time
+- Show Mila streaming the answer in real time
 - ElevenLabs audio plays automatically
 
 **Cut B (0:45–0:55) — Health Check:**
@@ -117,7 +117,7 @@ Screen recording split into 3 rapid cuts:
 
 ### Spoken (over the screen recording)
 > *"Here's CoachFI running live.
-> Ask Mila anything — Claude streams the answer, ElevenLabs speaks it immediately.
+> Ask Mila a budgeting question. Her answer streams in, with optional ElevenLabs narration.
 > No button needed. She just talks.*
 >
 > *Complete the Financial Health Check — get your personal score,
@@ -176,7 +176,7 @@ Screen recording:
   Global leaderboard (Supabase)
   B2B Partner Portal — 6 institution types
 
-  [Claude]  [ElevenLabs]  [Solana]  [Supabase]
+  GPT-OSS 120B  [ElevenLabs]  [Solana]  [Supabase]
 ```
 
 ### Spoken
@@ -205,7 +205,7 @@ Screen recording:
         CoachFI is live.
         Mila is ready.
 
-  [ElevenLabs]  [Powered by Solana]  [Claude / Anthropic]
+  [ElevenLabs]  [Powered by Solana]  [GPT-OSS 120B]
 
         coachfi.app
 
@@ -234,13 +234,13 @@ and their achievements mean nothing in the real world.
 
 [SCENE 2 — 0:18]
 Meet Mila — the AI financial coach built on Solana.
-She's powered by Claude for real financial intelligence,
+Her chat uses GPT-OSS 120B through Cerebras or Groq,
 by ElevenLabs so she speaks to you in your language,
 and by Solana so your achievements are on-chain, forever.
 
 [SCENE 3 — 0:35]
 Here's CoachFI running live.
-Ask Mila anything — Claude streams the answer, ElevenLabs speaks it immediately.
+Ask Mila a budgeting question. Her answer streams in, with optional ElevenLabs narration.
 No button needed. She just talks.
 
 Complete the Financial Health Check — get your personal score,
@@ -323,4 +323,4 @@ Colosseum zazwyczaj wymaga:
 - ✅ Krótki opis projektu (użyj one-linera poniżej)
 
 **One-liner do opisu projektu:**
-> CoachFI is an AI-powered financial education PWA built on Solana, featuring Claude Haiku streaming coaching, ElevenLabs voice on every page, NFT achievement certificates minted on-chain, a global leaderboard, Kids Mode, DeFi Vault education, and a B2B partner portal — supporting English, Polish, and Japanese with 6 more languages ready.
+> CoachFI is an AI-powered financial education PWA built on Solana, featuring GPT-OSS 120B streaming coaching, ElevenLabs voice on every page, NFT achievement certificates minted on-chain, a global leaderboard, Kids Mode, DeFi Vault education, and a B2B partner portal — supporting English, Polish, and Japanese with 6 more languages ready.

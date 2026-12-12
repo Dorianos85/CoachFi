@@ -388,7 +388,7 @@ For trials and subscriptions:
 3. Publish 5 Shorts/Reels from "Masz dochód, ale pieniądze znikają?" pillar.
 4. Create a 90-second score-to-plan-to-voice-trial demo.
 5. Add UTM links for YouTube, Shorts, LinkedIn and partner outreach.
-6. Fix Anthropic billing or add OpenRouter key so Mila is live, with fallback already safe.
+6. Verify a real [Cerebras stream and isolated Groq fallback](AI_CHAT.md) before demonstrating live chat.
 7. Request ElevenLabs `convai_write` permission or keep ConvAI as public widget only.
 8. Create partner PDF or deck after product loop is visually stable.
 

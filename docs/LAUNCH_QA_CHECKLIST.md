@@ -12,6 +12,7 @@ Use this checklist before every public demo, user test and paid launch.
 - `/health-check` returns HTTP 200.
 - `/kids` returns HTTP 200.
 - `/coach` returns HTTP 200.
+- Run the [live chat checks](AI_CHAT.md) on the candidate deployment. Verify both provider keys and exercise Groq in an isolated Preview.
 - `/accessibility` returns HTTP 200.
 - `/crisis` returns HTTP 200, but is not visible in primary consumer navigation.
 
@@ -90,8 +91,8 @@ Verified on 2026-08-31:
 - `npm run test`: passed, 19 unit tests.
 - `npm run e2e`: passed, 6 Playwright tests.
 - `npm run build`: passed.
-- `npm run api:check`: Anthropic Claude, ElevenLabs TTS and Supabase configured.
-- `npm run api:check`: OpenRouter key, ElevenLabs ConvAI signed URL permission and Solana Devnet SOL funding still need action before they are real production features.
+- `npm run api:check`: ElevenLabs TTS and Supabase configured.
+- `npm run api:check`: ElevenLabs ConvAI signed URL permission and Solana Devnet SOL funding still need action before they are real production features.
 - Local HTTP check: `/`, `/health-check`, `/challenge`, `/coach`, `/kids`, `/shopping`, `/learn`, `/quiz`, `/accessibility`, `/crisis`, `/terms`, `/privacy` returned 200.
 - Health Check page includes locked-score markup before unlock.
 - Health Check E2E covers free diagnosis, locked score, email + consent unlock, family action plan, trial CTA, token checklist updates and conditional crisis link.
