@@ -1,0 +1,24 @@
+.invite {display:block; border-radius:24px; box-shadow:0 5px 0 #34256a}
+.stage {position:relative; isolation:isolate; overflow:hidden; background:linear-gradient(112deg,#302257 10%,#5039ac 60%,#975fd3); color:white; border-radius:24px; container-type:inline-size}
+.stage[data-scene="trip"] {background:linear-gradient(112deg,#143649,#16637f 65%,#74c5ce)}
+.stage[data-scene="party"] {background:linear-gradient(112deg,#421c51,#9d3869 65%,#fb9675)}
+.art,.mila {position:absolute; bottom:0; pointer-events:none; z-index:-1}
+.art {right:0; height:100%; max-width:52%; object-fit:cover}
+.mila {height:94%; width:30%; right:3%; object-fit:contain; object-position:bottom; filter:drop-shadow(0 6px 6px #23174140)}
+.copy {padding:24px 32px; width:68%; display:grid; justify-items:start; gap:9px}
+.eyebrow {font-weight:900; font-size:12px; letter-spacing:.12em; color:#ffe4a3; text-transform:uppercase}
+.title {font-size:clamp(23px,3.8cqw,38px); line-height:1.07; letter-spacing:-.03em; font-weight:900; text-wrap:balance}
+.go {display:inline-flex; align-items:center; gap:10px; padding:10px 18px; min-height:44px; margin-top:5px; background:#ffdf85; color:#271b46; font-size:15px; font-weight:900; border-radius:30px}
+.invite:hover .go {background:white}
+@container(max-width:620px){
+  .copy {padding:18px; width:72%; gap:7px}
+  .mila {width:32%; right:0; height:86%}
+  .art {max-width:45%; right:-5%; bottom:10%}
+  .eyebrow {font-size:10px; letter-spacing:.08em}
+  .go {padding:9px 13px; font-size:14px}
+}
+@media(prefers-reduced-motion:no-preference){
+  .mila {animation:bounce .5s ease-out; transition:transform .25s ease-out}
+  .invite:hover .mila {transform:rotate(5deg) translateY(-4px)}
+  @keyframes bounce {from {transform:translateY(30%) rotate(-12deg)} 65% {transform:translateY(-5%)}}
+}

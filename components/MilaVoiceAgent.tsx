@@ -482,7 +482,7 @@ export function MilaVoiceFab() {
   const enabled = loaded && requiredAccepted && consentsGiven;
   // With only the required terms accepted, the launcher still shows and asks
   // for the AI coach + voice consents inline instead of disappearing.
-  const launcherVisible = loaded && requiredAccepted;
+  const launcherVisible = loaded && requiredAccepted && (pathname !== "/play" || callOpen);
   const currentPage = pageLabels[pathname] ?? (pathname.replace("/", "") || "home dashboard");
 
   useEffect(() => {

@@ -2,7 +2,7 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { Baby, ShieldCheck, UserRoundCheck, X } from "lucide-react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -145,6 +145,7 @@ const COPY: LocalizedMap<{
 
 export function ModeGate() {
   const router = useRouter();
+  const pathname = usePathname();
   const { locale } = useLanguage();
   const copy = pickLocalized(COPY, locale);
   const { loaded: consentLoaded, requiredAccepted } = useConsent();
@@ -164,12 +165,12 @@ export function ModeGate() {
   function enterAdult() {
     if (!adultChecked) return;
     selectAdultMode();
-    router.push("/");
+    if (!["/play", "/stories", "/coach"].includes(pathname)) router.push("/");
   }
 
   function enterKids() {
     selectKidsMode();
-    router.push("/kids");
+    if (pathname !== "/play") router.push("/kids");
   }
 
   function close() {

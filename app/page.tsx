@@ -23,6 +23,7 @@ import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { VoiceButton } from "@/components/VoiceButton";
+import { PlayInvite } from "@/components/PlayInvite";
 import { Button } from "@/components/ui/button";
 import { useLanguage } from "@/context/LanguageContext";
 import { mockUser } from "@/data/mockUser";
@@ -272,6 +273,7 @@ export default function Page() {
 
   return (
     <div className="space-y-8 pb-6" aria-labelledby="dashboard-title">
+      <PlayInvite />
       <section className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_380px]">
         <div className="overflow-hidden rounded-lg border border-primary/10 bg-white/90 shadow-soft">
           <div className="grid gap-0 2xl:grid-cols-[minmax(0,1fr)_310px]">

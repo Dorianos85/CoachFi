@@ -15,109 +15,75 @@ import { getLocalizedContent } from "@/lib/localizedContent";
 import { localeSpeechLang } from "@/lib/i18n";
 import { useSpeechInput } from "@/hooks/useSpeechInput";
 import { beginAgentConversation, endAgentConversation } from "@/lib/signInGate";
+import { missionExercise, practice, readCoachReply, type ChatTurn } from "@/lib/mila/coachChat";
 import { cn } from "@/lib/utils";
 
 interface ChatMessage {
   role: "coach" | "user";
   text: string;
   streaming?: boolean;
-}
-
-async function streamFromAPI(
-  message: string,
-  locale: string,
-  history: { role: "user" | "assistant"; content: string }[],
-  onChunk: (chunk: string) => void,
-  onDone: () => void,
-  onFallback: () => void
-) {
-  try {
-    const res = await fetch("/api/chat", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "X-CoachFI-Consent": "ai-coach",
-      },
-      body: JSON.stringify({ message, history, locale }),
-    });
-
-    if (!res.ok || !res.body) {
-      onFallback();
-      return;
-    }
-
-    const data = res.headers.get("Content-Type") ?? "";
-    if (data.includes("application/json")) {
-      onFallback();
-      return;
-    }
-
-    const reader = res.body.getReader();
-    const decoder = new TextDecoder();
-
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      onChunk(decoder.decode(value, { stream: true }));
-    }
-    onDone();
-  } catch {
-    onFallback();
-  }
-}
-
-const TYPING_SPEED = 14;
-
-function simulateStream(text: string, onChunk: (chunk: string) => void, onDone: () => void) {
-  let i = 0;
-  const interval = setInterval(() => {
-    i++;
-    onChunk(text.slice(i - 1, i));
-    if (i >= text.length) {
-      clearInterval(interval);
-      onDone();
-    }
-  }, TYPING_SPEED);
-  return () => clearInterval(interval);
+  status?: string;
+  puzzle?: ReturnType<typeof missionExercise>;
+  choice?: number;
 }
 
 export default function CoachPage() {
   const { locale, t } = useLanguage();
   const copy = getLocalizedContent(locale).coach;
+  const ui = locale === "pl" || locale === "en" ? practice[locale] : null;
   const { hasOptionalConsent, openSettings } = useConsent();
+  const aiEnabled = hasOptionalConsent("aiCoach");
+  const voiceEnabled = useRef(false);
+  useEffect(() => { voiceEnabled.current = hasOptionalConsent("voice"); }, [hasOptionalConsent]);
   const { isPlaying: voicePlaying, currentText: spokenText, speak } = useVoice();
-  const [messages, setMessages] = useState<ChatMessage[]>(
-    copy.initialMessages.map((text) => ({ role: "coach", text }))
-  );
+  const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
-  const [isLive, setIsLive] = useState<boolean | null>(null); // null = unknown
   const [speechError, setSpeechError] = useState<string | null>(null);
+  const pending = useRef<AbortController | null>(null);
+  const mission = useRef<ChatMessage["puzzle"]>(undefined);
   const bottomRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const agentConversation = useRef(false);
 
   // API history for context (only user/assistant pairs)
-  const apiHistory = useRef<{ role: "user" | "assistant"; content: string }[]>([]);
+  const apiHistory = useRef<ChatTurn[]>([]);
+  const latestSend = useRef(sendMessage);
+  useEffect(() => { latestSend.current = sendMessage; });
 
   const { isListening, isSupported: speechSupported, start: startListening, stop: stopListening } = useSpeechInput({
     lang: localeSpeechLang[locale],
     onResult: useCallback((text: string) => {
       setSpeechError(null);
-      sendMessage(text);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+      latestSend.current(text);
     }, []),
     onError: useCallback((msg: string) => setSpeechError(msg), []),
   });
 
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: "smooth" });
+    const pane = bottomRef.current?.parentElement;
+    if (pane) pane.scrollTop = pane.scrollHeight;
   }, [messages, isTyping]);
 
   useEffect(() => {
-    setMessages(copy.initialMessages.map((text) => ({ role: "coach", text })));
+    mission.current = missionExercise(locale, new URLSearchParams(window.location.search).get("mission"));
+    setInput(mission.current?.prompt ?? "");
+    const greeting = ui ? [ui.welcome] : copy.initialMessages;
+    setMessages(greeting.map((text) => ({ role: "coach", text })));
+    if (mission.current) inputRef.current?.scrollIntoView({ block: "center" });
+  }, [locale, ui, copy]);
+
+  useEffect(() => {
     apiHistory.current = [];
-  }, [locale]);
+    setIsTyping(false);
+    setMessages((prev) => prev.map((m) => m.streaming
+      ? { ...m, streaming: false, status: ui?.interrupted ?? copy.offline }
+      : m));
+    return () => {
+      pending.current?.abort();
+      pending.current = null;
+    };
+  }, [locale, aiEnabled, ui, copy]);
 
   useEffect(() => {
     return () => {
@@ -125,97 +91,75 @@ export default function CoachPage() {
     };
   }, []);
 
-  function appendChunk(chunk: string) {
-    setMessages((prev) => {
-      const updated = [...prev];
-      const last = updated[updated.length - 1];
-      if (last?.streaming) {
-        updated[updated.length - 1] = { ...last, text: last.text + chunk };
-      }
-      return updated;
-    });
+  function practiceReply(userText: string): ChatMessage {
+    const quick = ui?.answers[copy.quickActions.indexOf(userText)];
+    const puzzle = mission.current?.prompt === userText ? mission.current : undefined;
+    return {
+      role: "coach",
+      status: ui ? (aiEnabled ? ui.offline + " " : "") + ui.local : copy.offline,
+      text: puzzle?.question ?? quick ?? ui?.hint ?? copy.fallback,
+      puzzle,
+    };
   }
 
-  function finalizeMessage(textToSpeak?: string) {
-    setMessages((prev) => {
-      const updated = [...prev];
-      const last = updated[updated.length - 1];
-      if (last?.streaming) {
-        updated[updated.length - 1] = { ...last, streaming: false };
-      }
-      return updated;
-    });
-    if (textToSpeak?.trim()) {
-      speak(textToSpeak, { locale });
-    }
-  }
-
-  function addStreamingPlaceholder() {
-    setMessages((prev) => [...prev, { role: "coach", text: "", streaming: true }]);
-  }
-
-  function sendMessage(userText: string) {
-    if (!userText.trim() || isTyping) return;
+  async function sendMessage(raw: string) {
+    const userText = raw.trim();
+    if (!userText || pending.current) return;
     if (!agentConversation.current) {
       agentConversation.current = true;
       beginAgentConversation("coach");
     }
     setInput("");
     setMessages((prev) => [...prev, { role: "user", text: userText }]);
-    apiHistory.current.push({ role: "user", content: userText });
+
+    if (!aiEnabled) {
+      const local = practiceReply(userText);
+      setMessages((prev) => [...prev, local]);
+      return;
+    }
+
+    const request = new AbortController();
+    pending.current = request;
     setIsTyping(true);
+    const timeout = window.setTimeout(() => request.abort(), 45_000);
+    let reply = "";
+    const result = await readCoachReply(userText, locale, apiHistory.current, request.signal, (text) => {
+      if (pending.current !== request) return;
+      reply = text;
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        return [...(last?.streaming ? prev.slice(0, -1) : prev), { role: "coach", text, streaming: true }];
+      });
+    });
+    window.clearTimeout(timeout);
+    if (pending.current !== request) return;
+    pending.current = null;
+    setIsTyping(false);
+    if (result === "offline") {
+      const local = practiceReply(userText);
+      setMessages((prev) => [...prev, local]);
+      return;
+    }
 
-    setTimeout(() => {
-      addStreamingPlaceholder();
-
-      const historySnapshot = [...apiHistory.current.slice(0, -1)]; // exclude just-added user msg
-      let liveReply = "";
-
-      if (!hasOptionalConsent("aiCoach")) {
-        setIsLive(false);
-        const fallback = copy.quickReplies[userText] ?? copy.fallback;
-        simulateStream(fallback, appendChunk, () => {
-          apiHistory.current.push({ role: "assistant", content: fallback });
-          finalizeMessage(fallback);
-          setIsTyping(false);
-        });
-        return;
-      }
-
-      streamFromAPI(
-        userText,
-        locale,
-        historySnapshot,
-        (chunk) => {
-          liveReply += chunk;
-          appendChunk(chunk);
-        },
-        () => {
-          setIsLive(true);
-          apiHistory.current.push({ role: "assistant", content: liveReply });
-          finalizeMessage(liveReply);
-          setIsTyping(false);
-        },
-        () => {
-          setIsLive(false);
-          const fallback = copy.quickReplies[userText] ?? copy.fallback;
-          simulateStream(fallback, appendChunk, () => {
-            apiHistory.current.push({ role: "assistant", content: fallback });
-            finalizeMessage(fallback);
-            setIsTyping(false);
-          });
-        }
-      );
-    }, 500 + Math.random() * 300);
+    const status = result === "live"
+      ? (ui ? "Mila · AI" : copy.live)
+      : (ui?.interrupted ?? copy.offline);
+    setMessages((prev) => [...prev.slice(0, -1), { role: "coach", text: reply, status }]);
+    if (result === "live") {
+      // Only successful, consented pairs can be shared with the next request.
+      apiHistory.current.push({ role: "user", content: userText }, { role: "assistant", content: reply });
+      apiHistory.current = apiHistory.current.slice(-6);
+      if (voiceEnabled.current) void speak(reply, { locale });
+    }
   }
 
   return (
-    <section aria-labelledby="coach-title">
+    <section aria-label={t.coach.title}>
       <SectionHeader
         eyebrow={t.coach.eyebrow}
         title={t.coach.title}
         description={t.coach.description}
-        readText={messages[messages.length - 1]?.text ?? t.coach.description}
+        readText={messages[messages.length - 1]?.role === "coach" ? messages[messages.length - 1].text : t.coach.description}
       />
 
       <div className="mb-5 rounded-2xl border border-primary/12 bg-white p-5 shadow-soft">
@@ -242,20 +186,7 @@ export default function CoachPage() {
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
         {/* Chat area */}
-        <div className="flex flex-col rounded-2xl border border-primary/10 bg-white shadow-soft">
-          {/* Status bar */}
-          {isLive !== null && (
-            <div className={cn(
-              "flex items-center gap-1.5 border-b px-5 py-2 text-xs font-bold",
-              isLive
-                ? "border-success/20 bg-success/5 text-success"
-                : "border-primary/10 bg-primary/3 text-muted"
-            )}>
-              <span className={cn("h-1.5 w-1.5 rounded-full", isLive ? "bg-success animate-pulse" : "bg-muted")} />
-              {isLive ? copy.live : copy.offline}
-            </div>
-          )}
-
+        <div className="flex min-w-0 flex-col rounded-2xl border border-primary/10 bg-white shadow-soft">
           <div
             className="flex-1 space-y-4 overflow-y-auto p-5"
             style={{ maxHeight: 500 }}
@@ -277,7 +208,8 @@ export default function CoachPage() {
                       className="mr-2 mt-1"
                     />
                   )}
-                  <div className="group flex max-w-[82%] flex-col gap-1">
+                  <div className="group flex min-w-0 max-w-[82%] flex-col gap-1">
+                    {message.status && <span className="text-xs font-bold text-muted">{message.status}</span>}
                     <div
                       className={cn(
                         "flex items-start gap-2 rounded-2xl px-4 py-3 text-sm font-semibold leading-6",
@@ -301,12 +233,33 @@ export default function CoachPage() {
                         />
                       )}
                     </div>
+                    {message.puzzle && ui && (
+                      message.choice === undefined ? (
+                        <div className="mt-2 flex gap-2">
+                          {message.puzzle.choices.map((label, choice) => (
+                            <button
+                              key={label}
+                              type="button"
+                              className="min-h-11 rounded-xl border border-primary/30 bg-white px-4 font-bold text-primary hover:bg-primary/5"
+                              onClick={() => setMessages((prev) => prev.map((m, i) => i === index ? { ...m, choice } : m))}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                        </div>
+                      ) : (
+                        <p className="mt-1 rounded-xl bg-primary/5 p-3 text-sm leading-6 text-text">
+                          <strong>{message.puzzle.choices[message.choice]} · {message.choice === message.puzzle.correct ? ui.correct : ui.incorrect}</strong>{" "}
+                          {message.puzzle.explanation}
+                        </p>
+                      )
+                    )}
                   </div>
                 </motion.div>
               </AnimatePresence>
             ))}
 
-            {isTyping && (
+            {isTyping && !messages[messages.length - 1]?.streaming && (
               <motion.div
                 initial={{ opacity: 0, y: 6 }}
                 animate={{ opacity: 1, y: 0 }}
@@ -330,9 +283,9 @@ export default function CoachPage() {
 
           {/* Input bar */}
           <div className="border-t border-primary/10 p-3">
-            {!hasOptionalConsent("aiCoach") && (
+            {!aiEnabled && (
               <div className="mb-3 rounded-lg border border-primary/10 bg-primary/5 p-3 text-xs font-semibold leading-5 text-muted">
-                {copy.consentNotice}{" "}
+                {ui?.consent ?? copy.consentNotice}{" "}
                 <button
                   type="button"
                   onClick={openSettings}
@@ -356,7 +309,7 @@ export default function CoachPage() {
                   type="button"
                   onClick={() => { setSpeechError(null); isListening ? stopListening() : startListening(); }}
                   disabled={isTyping}
-                  aria-label={isListening ? "Zatrzymaj" : "Mów do Mili"}
+                  aria-label={locale === "pl" ? (isListening ? "Zatrzymaj" : "Mów do Mili") : (isListening ? "Stop" : "Talk to Mila")}
                   className={cn(
                     "grid h-11 w-11 shrink-0 place-items-center rounded-xl border transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-40",
                     isListening
@@ -369,13 +322,14 @@ export default function CoachPage() {
               )}
               <input
                 ref={inputRef}
+                maxLength={800}
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder={isListening ? "Słucham…" : t.coach.placeholder}
+                placeholder={isListening ? (locale === "pl" ? "Słucham…" : "Listening…") : t.coach.placeholder}
                 disabled={isTyping}
                 aria-label={t.coach.placeholder}
-                className="min-h-11 flex-1 rounded-input border-2 border-border bg-white px-4 text-sm font-semibold text-text placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
+                className="min-h-11 min-w-0 flex-1 rounded-input border-2 border-border bg-white px-4 text-sm font-semibold text-text placeholder:text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary disabled:opacity-50"
               />
               <Button
                 type="submit"
@@ -387,6 +341,19 @@ export default function CoachPage() {
                 <Send className="h-4 w-4" aria-hidden="true" />
               </Button>
             </form>
+            {ui && !isTyping && !messages[messages.length - 1]?.puzzle && (
+              <button
+                type="button"
+                className="mt-2 min-h-11 rounded-xl bg-primary/5 px-4 text-sm font-bold text-primary hover:bg-primary/10"
+                onClick={() => {
+                  const puzzle = mission.current ?? missionExercise(locale, "concert")!;
+                  setMessages((prev) => [...prev, { role: "coach", text: puzzle.question, puzzle, status: ui.local }]);
+                  if (input === puzzle.prompt) setInput("");
+                }}
+              >
+                {ui.puzzle}
+              </button>
+            )}
           </div>
         </div>
 
@@ -400,9 +367,6 @@ export default function CoachPage() {
             />
             <p className="mt-3 text-sm font-black uppercase tracking-normal text-primary">
               {voicePlaying ? copy.speaking : isTyping ? copy.answering : copy.ready}
-            </p>
-            <p className="mt-1 text-xs font-semibold leading-5 text-muted">
-              {copy.voiceNote}
             </p>
           </div>
 
@@ -426,7 +390,7 @@ export default function CoachPage() {
               ))}
             </div>
             <p className="mt-4 rounded-lg bg-primary/5 p-3 text-xs font-semibold leading-5 text-muted">
-              {copy.freeQuestionNote}
+              {aiEnabled ? copy.freeQuestionNote : ui?.hint ?? copy.consentNotice}
             </p>
           </div>
         </div>
