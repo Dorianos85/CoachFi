@@ -298,6 +298,7 @@ export default function HealthCheckPage() {
   const copy = getLocalizedContent(locale);
   const { markActive } = useStreak();
   const [shareOpen, setShareOpen] = useState(false);
+  const [formReady, setFormReady] = useState(false);
   // The form starts empty: placeholders only, never demo numbers.
   const [numbers, setNumbers] = useState<NumberDraft>(EMPTY_NUMBERS);
   const [answers, setAnswers] = useState<Omit<HealthForm, NumberKey>>({
@@ -328,6 +329,9 @@ export default function HealthCheckPage() {
 
   // Restore the last result on this device (and whether it was unlocked).
   useEffect(() => {
+    // The wallet provider remounts this subtree on hydration. Don't accept
+    // input into the server-rendered fields that are about to be replaced.
+    setFormReady(true);
     const saved = getHealthCheck();
     if (!saved) return;
     const restored = formFromSaved(saved.answers as Record<string, unknown>);
@@ -436,7 +440,7 @@ export default function HealthCheckPage() {
             <p className="mt-2 text-sm leading-6 text-muted">{t.healthCheck.description}</p>
           </div>
 
-          <div className="grid gap-4 md:grid-cols-2">
+          <fieldset disabled={!formReady} className="grid min-w-0 gap-4 md:grid-cols-2">
             <NumberField
               label={t.healthCheck.labelIncome}
               value={numbers.monthlyIncome}
@@ -506,9 +510,9 @@ export default function HealthCheckPage() {
                 className={inputClass}
               />
             </label>
-          </div>
+          </fieldset>
 
-          <Button type="submit" size="lg" className="mt-6 w-full">
+          <Button disabled={!formReady} type="submit" size="lg" className="mt-6 w-full">
             {t.healthCheck.submit}
           </Button>
 

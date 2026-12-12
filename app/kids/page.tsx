@@ -9,6 +9,7 @@ import { SectionHeader } from "@/components/SectionHeader";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { useLanguage } from "@/context/LanguageContext";
+import { PlayInvite } from "@/components/PlayInvite";
 import { useMode } from "@/context/ModeContext";
 import { useVoice } from "@/context/VoiceContext";
 import { pickLocalized, type LocalizedMap } from "@/lib/i18n";
@@ -395,6 +396,7 @@ export default function KidsPage() {
         </div>
       )}
 
+      <div className="mb-6"><PlayInvite /></div>
       <IncomeJarPlanner mode="kids" className="mb-6" />
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_320px]">

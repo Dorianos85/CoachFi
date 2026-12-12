@@ -632,12 +632,12 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
       </nav>
 
       <ModeGate />
-      <ModeSwitcherBar highContrast={highContrast} />
+      {!["/play", "/stories"].includes(pathname) && <ModeSwitcherBar highContrast={highContrast} />}
       <OnboardingModal
-        enabled={requiredAccepted && modeLoaded && modeRecord?.mode === "adult"}
+        enabled={pathname !== "/play" && requiredAccepted && modeLoaded && modeRecord?.mode === "adult"}
         onDone={() => setUserName(getDisplayName(getUser()))}
       />
-      {modeRecord?.mode === "adult" && <NotificationBanner />}
+      {modeRecord?.mode === "adult" && !["/play", "/stories", "/coach"].includes(pathname) && <NotificationBanner />}
       <ConsentManager />
 
       <footer className="relative border-t border-border-subtle bg-surface px-4 py-6 text-sm leading-6 text-muted lg:px-6">

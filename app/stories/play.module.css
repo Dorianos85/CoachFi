@@ -1,0 +1,49 @@
+.game {max-width:880px; margin:auto; padding-bottom:90px; font-weight:700}
+.tabs,.scores,.heading,.actions,.primary,.secondary,.options b,.summary span,.scores div {display:flex; align-items:center; gap:9px}
+.tabs {margin-bottom:14px; gap:6px}
+.tabs button {display:flex; align-items:center; justify-content:center; gap:6px; border-radius:28px; padding:10px 18px; min-height:44px; font-weight:900; color:var(--cf-text)}
+.tabs button[aria-current],.tabs button:hover {background:var(--cf-surface,white); box-shadow:0 2px 6px #38205618}
+.intro {line-height:1.4; max-width:42ch}
+.panel {margin-top:14px; border-radius:24px; background:var(--cf-surface,white); border:1px solid var(--cf-border-subtle); padding:22px 28px; outline:none; scroll-margin-top:124px}
+.scores {display:grid; grid-template-columns:1fr 1fr}
+.scores div {background:var(--cf-area-learn,#f2edff); padding:10px 16px; border-radius:15px; color:var(--cf-text)}
+.scores div+div {background:var(--cf-area-mila,#ffedd3)}
+.scores b {margin-left:auto; font-size:21px; font-weight:900}
+.scores b[data-low=true] {color:#b52141}
+.goal,.receipt {font-size:14px; line-height:1.4; color:var(--cf-muted)}
+.goal {margin:9px 0 20px}
+.turn {display:grid; gap:14px; line-height:1.5}
+.heading h2 {font-size:clamp(21px,3vw,27px); font-weight:900; line-height:1.1; flex:1}
+.heading span {font-weight:900; color:var(--cf-grape)}
+.options {display:grid; grid-template-columns:repeat(2,1fr); gap:12px}
+.options button,.secondary {border:2px solid var(--cf-border-subtle); border-radius:16px; text-align:left; padding:16px; font-weight:900}
+.options span {display:flex; align-items:center; gap:10px; margin-top:7px; color:var(--cf-grape); font-size:15px}
+.options b {color:#154c44; background:#ccf7dd; padding:3px 8px; border-radius:15px; font-size:14px; gap:4px}
+.options button:hover,.secondary:hover {border-color:var(--cf-grape)}
+.primary,.secondary {min-height:48px; padding:11px 18px; width:fit-content; justify-content:center; border-radius:24px; font-weight:900; font-size:15px}
+.primary {background:var(--cf-primary); color:var(--cf-on-primary); box-shadow:0 3px 0 var(--cf-primary-border)}
+.primary:hover {background:var(--cf-primary-strong)}
+.summary {border-block:1px dashed var(--cf-border-subtle); padding:8px 0}
+.summary div {display:grid; grid-template-columns:1fr auto 50px; gap:12px; align-items:center; padding:4px 0; font-size:14px}
+.summary span:last-child {justify-content:end; gap:4px}
+.actions {flex-wrap:wrap}
+@media (max-width:640px) {
+  .tabs button {font-size:13px; padding:6px 3px; flex:1; gap:4px}
+  .panel {padding:14px; scroll-margin-top:145px}
+  .intro,.goal {font-size:13px}
+  .scores div {font-size:13px; padding:9px; gap:5px; flex-wrap:wrap}
+  .scores b {font-size:16px}
+  .scores svg {width:15px}
+  .goal {margin-bottom:14px}
+  .turn {font-size:15px; gap:10px}
+  .options {grid-template-columns:1fr; gap:8px}
+  .options button {display:flex; align-items:center; justify-content:space-between; padding:12px 10px; gap:6px; line-height:1.25}
+  .options span {margin:0; flex-shrink:0; font-size:13px; gap:5px}
+  .actions {display:grid}
+  .primary,.secondary {width:100%}
+}
+@media(prefers-reduced-motion:no-preference) {
+  .turn {animation:show .2s ease-out}
+  .options button:hover {transform:translateY(-2px)}
+  @keyframes show {from {opacity:.5;transform:translateY(4px)}}
+}
