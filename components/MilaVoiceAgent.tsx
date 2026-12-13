@@ -24,6 +24,7 @@ const AGENT_ID = getMilaAgentId();
 // In production Mila connects only through a short-lived signed URL from /api/mila-token, so the
 // server-side limits apply. The bare public agent id is a local-development fallback only.
 const PUBLIC_AGENT_FALLBACK = process.env.NODE_ENV !== "production" ? AGENT_ID : "";
+const SIGNED_URL_REFRESH_MS = 9 * 60 * 1000;
 const TEXT_ONLY_KEY = "coachfi-agent-text-only";
 const LAUNCHER_DOCK_CLASS = "mila-launcher-dock pointer-events-none fixed bottom-[calc(7rem+env(safe-area-inset-bottom,0px))] right-[calc(1rem+env(safe-area-inset-right,0px))] z-[45] max-w-[calc(100vw-2rem)] md:right-[calc(1.5rem+env(safe-area-inset-right,0px))] lg:bottom-[calc(1.5rem+env(safe-area-inset-bottom,0px))]";
 
@@ -451,8 +452,10 @@ function AdultVoiceFab() {
   const pendingOpenRef = useRef(false);
   const [pendingTick, setPendingTick] = useState(0);
   const openConversationRef = useRef<() => void>(() => {});
+  const tokenRequest = useRef<AbortController | null>(null);
+  const validUntil = useRef(0);
   const [signedUrl, setSignedUrl] = useState("");
-  const [agentId, setAgentId] = useState(AGENT_ID);
+  const [agentId, setAgentId] = useState("");
   const [widgetConfig, setWidgetConfig] = useState("");
   const [tokenBalance, setTokenBalance] = useState(0);
   const [userName, setUserName] = useState("");
@@ -479,6 +482,8 @@ function AdultVoiceFab() {
     if (voiceWatchRef.current != null) window.clearInterval(voiceWatchRef.current);
     voiceWatchRef.current = null;
     if (widget) hideWidget(widget);
+    // Signed URLs are for a single conversation. Redeem a fresh one next time.
+    if (widget?.hasAttribute("signed-url")) validUntil.current = 0;
     endAgentConversation("voice");
     setCallOpen(false);
     setCallStatus(reason === "error" ? t.common.error : "");
@@ -521,34 +526,47 @@ function AdultVoiceFab() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!enabled) return;
-    let cancelled = false;
+  const prepareAccess = useCallback(() => {
+    if (!enabled || tokenRequest.current || validUntil.current > Date.now()) return;
+    const request = new AbortController();
+    tokenRequest.current = request;
 
-    fetch("/api/mila-token", { cache: "no-store" })
+    fetch("/api/mila-token", { cache: "no-store", signal: request.signal })
       .then(async (response) => {
         if (!response.ok) throw new Error(`mila-token ${response.status}`);
         return (await response.json()) as { signedUrl?: string; agentId?: string; widgetConfig?: unknown };
       })
       .then((data) => {
-        if (cancelled) return;
+        if (request.signal.aborted) return;
         const url = data.signedUrl?.trim() ?? "";
+        const id = data.agentId?.trim() ?? "";
+        if (!url && !id) throw new Error("Missing Mila access");
+        validUntil.current = url ? Date.now() + SIGNED_URL_REFRESH_MS : Number.POSITIVE_INFINITY;
         setSignedUrl(url);
-        // The server decides whether a bare agent id is allowed; the client never invents one in production.
-        setAgentId(data.agentId?.trim() || (url ? AGENT_ID : PUBLIC_AGENT_FALLBACK));
+        setAgentId(id);
         setWidgetConfig(data.widgetConfig ? JSON.stringify(data.widgetConfig) : "");
       })
       .catch(() => {
-        if (!cancelled) {
+        if (!request.signal.aborted) {
           setSignedUrl("");
           setAgentId(PUBLIC_AGENT_FALLBACK);
           setWidgetConfig("");
+          if (PUBLIC_AGENT_FALLBACK) validUntil.current = Number.POSITIVE_INFINITY;
+          else if (pendingOpenRef.current) {
+            pendingOpenRef.current = false;
+            setCallStatus(t.common.error);
+          }
         }
+      })
+      .finally(() => {
+        if (tokenRequest.current === request) tokenRequest.current = null;
       });
+  }, [enabled, t.common.error]);
 
-    return () => {
-      cancelled = true;
-    };
+  useEffect(() => () => {
+    validUntil.current = 0;
+    tokenRequest.current?.abort();
+    tokenRequest.current = null;
   }, [enabled]);
 
   const agentContext = useMemo(
@@ -740,6 +758,7 @@ function AdultVoiceFab() {
   // for her before the script (or the consents) were in place.
   useEffect(() => {
     if (!enabled || !scriptWanted || !pendingOpenRef.current) return;
+    prepareAccess();
     const startedAt = Date.now();
     const timer = window.setInterval(() => {
       if (!pendingOpenRef.current) {
@@ -748,7 +767,7 @@ function AdultVoiceFab() {
       }
       const widget = widgetRef.current;
       const root = widget ? widgetRoot(widget) : null;
-      if (widget && root && root.querySelector("button")) {
+      if (validUntil.current > Date.now() && widget && root?.querySelector("button")) {
         pendingOpenRef.current = false;
         window.clearInterval(timer);
         openConversationRef.current();
@@ -761,16 +780,17 @@ function AdultVoiceFab() {
       }
     }, 200);
     return () => window.clearInterval(timer);
-  }, [enabled, scriptWanted, widgetKey, pendingTick, t.common.error]);
+  }, [enabled, scriptWanted, widgetKey, pendingTick, t.common.error, prepareAccess]);
 
   function openConversation() {
     const widget = widgetRef.current;
-    if (!widget || !widgetRoot(widget)) {
+    if (validUntil.current <= Date.now() || !widget || !widgetRoot(widget)) {
       // Widget script not loaded yet: load it and open as soon as it is ready.
       pendingOpenRef.current = true;
       setPendingTick((tick) => tick + 1);
       setScriptWanted(true);
       setCallStatus(t.common.loading);
+      prepareAccess();
       return;
     }
     revealWidget(widget);
@@ -823,7 +843,10 @@ function AdultVoiceFab() {
   }
 
   const warmUp = () => {
-    if (enabled) setScriptWanted(true);
+    if (enabled) {
+      setScriptWanted(true);
+      if (!signedUrl && !agentId) prepareAccess();
+    }
   };
 
   return (
@@ -854,7 +877,7 @@ function AdultVoiceFab() {
                       updateOptional(withOptionalConsents(consent?.optional, ["aiCoach", "voice"]));
                       setConsentAsk(false);
                       pendingOpenRef.current = true;
-      setPendingTick((tick) => tick + 1);
+                      setPendingTick((tick) => tick + 1);
                       setScriptWanted(true);
                       setCallStatus(t.common.loading);
                     }}

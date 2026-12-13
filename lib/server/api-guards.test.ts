@@ -140,7 +140,7 @@ describe("/api/mila-token", () => {
       "fetch",
       vi.fn().mockImplementation((url: string) =>
         Promise.resolve(
-          url.includes("get_signed_url")
+          new URL(url).pathname === "/v1/convai/conversation/get-signed-url"
             ? Response.json({ signed_url: "wss://api.elevenlabs.io/v1/convai/conversation?token=qa" })
             : Response.json({}, { status: 404 }),
         ),

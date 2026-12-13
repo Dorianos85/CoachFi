@@ -265,18 +265,11 @@ test("an SDK connection that stays idle recovers without leaving a full-screen w
   expect(await page.evaluate(() => (window as typeof window & { __qaMilaMicRequests: number }).__qaMilaMicRequests)).toBe(0);
 });
 
-test("a delayed token response closes the replaced widget and never auto-starts its replacement", async ({ page }) => {
+test("a click waits for access, then starts the authorized widget just once", async ({ page }) => {
   let releaseToken!: () => void;
   const tokenGate = new Promise<void>((resolve) => { releaseToken = resolve; });
   const socketCount = await prepareWidget(page, "pl", false, tokenGate);
   await page.goto("/");
-  const initialWidget = page.locator("elevenlabs-convai");
-  await expect(initialWidget).not.toHaveAttribute("agent-id", "agent_qaonly");
-  await page.getByTestId("mila-launcher").hover();
-  await expect.poll(() => initialWidget.evaluate((element) =>
-    Array.from(element.shadowRoot?.querySelectorAll("button") ?? [])
-      .some((button) => button.getAttribute("aria-label") === "Rozpocznij rozmowę"),
-  )).toBe(true);
   await page.evaluate(() => {
     const qaWindow = window as typeof window & { __qaDelayedNativeStarts: string[] };
     qaWindow.__qaDelayedNativeStarts = [];
@@ -294,26 +287,18 @@ test("a delayed token response closes the replaced widget and never auto-starts 
       qaWindow.__qaDelayedNativeStarts.push("Rozpocznij rozmowę");
     }, { capture: true });
   });
-  const frame = page.locator("[data-mila-voice]");
-  await expect.poll(() => frame.evaluate((element) => getComputedStyle(element).display)).toBe("none");
   const launcher = page.getByTestId("mila-launcher");
   await launcher.click();
-  await expect(frame).toHaveAttribute("data-open", "");
-  await expect(launcher).toBeHidden();
-  const handled = await initialWidget.evaluate((element) => {
-    const config: { clientTools?: Record<string, unknown> } = {};
-    element.dispatchEvent(new CustomEvent("elevenlabs-convai:call", { detail: { config } }));
-    return typeof config.clientTools?.navigateToCoachFIPage === "function";
-  });
-  expect(handled).toBe(true);
-
-  releaseToken();
-  await readyWidget(page);
-  await expect.poll(() => frame.getAttribute("data-open")).toBeNull();
-  await expect.poll(() => frame.evaluate((element) => getComputedStyle(element).display)).toBe("none");
+  await expect(page.locator("elevenlabs-convai")).toHaveCount(0);
   await expect(launcher).toBeVisible();
-  expect(await page.evaluate(() => (window as typeof window & { __qaDelayedNativeStarts: string[] }).__qaDelayedNativeStarts))
+  await expect(page.locator(".mila-launcher-dock").getByRole("status")).toBeVisible();
+  releaseToken();
+  const widget = page.locator("elevenlabs-convai");
+  await expect(widget).toHaveAttribute("agent-id", "agent_qaonly");
+  await expect.poll(() => page.evaluate(() => (window as typeof window & { __qaDelayedNativeStarts: string[] }).__qaDelayedNativeStarts))
     .toEqual(["Rozpocznij rozmowę"]);
+  await page.getByTestId("mila-end-conversation").click();
+  await expect(launcher).toBeVisible();
   expect(socketCount()).toBe(0);
   expect(await page.evaluate(() => (window as typeof window & { __qaMilaMicRequests: number }).__qaMilaMicRequests)).toBe(0);
 });
