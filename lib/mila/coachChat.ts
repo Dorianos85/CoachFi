@@ -1,4 +1,5 @@
 import type { Locale } from "@/lib/i18n";
+import { chatErrorMessage } from "@/lib/chat-errors";
 
 type MissionExercise = {
   prompt: string;
@@ -108,7 +109,7 @@ export type ChatTurn = { role: "user" | "assistant"; content: string };
 
 export async function readCoachReply(
   message: string, locale: Locale, history: ChatTurn[], signal: AbortSignal, onText: (text: string) => void,
-): Promise<"live" | "offline" | "interrupted"> {
+): Promise<"live" | "offline" | "interrupted" | "configuration" | "unavailable"> {
   let text = "";
   try {
     const res = await fetch("/api/chat", {
@@ -117,6 +118,12 @@ export async function readCoachReply(
       body: JSON.stringify({ message, history, locale }),
       signal,
     });
+    if (res.status === 503 && res.headers.get("Content-Type")?.startsWith("application/json")) {
+      const error = await res.json();
+      if (error?.fallback === true) {
+        return error.error === chatErrorMessage("configuration", locale) ? "configuration" : "unavailable";
+      }
+    }
     if (!res.ok || !res.body || !res.headers.get("Content-Type")?.startsWith("text/plain") ||
       res.headers.get("X-CoachFI-Provider") === "fallback" || res.headers.get("X-CoachFI-Model") === "predefined") {
       return "offline";

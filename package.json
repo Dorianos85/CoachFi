@@ -22,7 +22,6 @@
   },
   "dependencies": {
     "@11labs/react": "^0.2.0",
-    "@anthropic-ai/sdk": "^0.95.1",
     "@coinbase/cdp-core": "^0.0.127",
     "@coinbase/cdp-hooks": "^0.0.127",
     "@coinbase/cdp-react": "^0.0.127",
@@ -48,6 +47,7 @@
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "recharts": "^2.15.0",
+    "server-only": "^0.0.1",
     "tailwind-merge": "^2.6.0"
   },
   "devDependencies": {

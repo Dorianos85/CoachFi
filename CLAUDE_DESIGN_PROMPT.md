@@ -93,7 +93,7 @@ AVATAR MILI (centrum, pod headerem):
 HISTORIA CZATU (scrollable):
   Wiadomość od Mili (lewa strona):
     Bąbelek: background var(--surface-2), border fioletowy
-    Tekst: "Hello! I'm Mila, your AI financial coach powered by Claude.
+    Tekst: "Hello! I'm Mila, your AI financial coach using GPT-OSS 120B.
            Ask me anything about personal finance, saving, investing,
            or building better money habits."
     Pod spodem: mała ikona głośnika "Read aloud · ElevenLabs"

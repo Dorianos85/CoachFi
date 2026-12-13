@@ -17,6 +17,7 @@ import { useSpeechInput } from "@/hooks/useSpeechInput";
 import { beginAgentConversation, endAgentConversation } from "@/lib/signInGate";
 import { missionExercise, practice, readCoachReply, type ChatTurn } from "@/lib/mila/coachChat";
 import { cn } from "@/lib/utils";
+import { chatErrorMessage } from "@/lib/chat-errors";
 
 interface ChatMessage {
   role: "coach" | "user";
@@ -127,7 +128,8 @@ export default function CoachPage() {
     const request = new AbortController();
     pending.current = request;
     setIsTyping(true);
-    const timeout = window.setTimeout(() => request.abort(), 45_000);
+    // Let the server's 45s deadline expire first, including any rate-limit checks.
+    const timeout = window.setTimeout(() => request.abort(), 55_000);
     let reply = "";
     const result = await readCoachReply(userText, locale, apiHistory.current, request.signal, (text) => {
       if (pending.current !== request) return;
@@ -141,6 +143,10 @@ export default function CoachPage() {
     if (pending.current !== request) return;
     pending.current = null;
     setIsTyping(false);
+    if (result === "configuration" || result === "unavailable") {
+      setMessages((prev) => [...prev, { role: "coach", text: chatErrorMessage(result, locale) }]);
+      return;
+    }
     if (result === "offline") {
       const local = practiceReply(userText);
       setMessages((prev) => [...prev, local]);

@@ -125,5 +125,5 @@ Write the results (date, model, pass/fail) into `docs/LAUNCH_QA_CHECKLIST.md`.
 - `components/MilaVoiceAgent.tsx` still sends example values (`financial_health_score: 42`, a fixed stage)
   from `mockUser`. The prompt above tells Mila to ignore them; the component should send the user's real
   Health Check result or nothing.
-- The text chat may fall back to OpenRouter (`openrouter/auto`) when Anthropic fails. Pin a specific model
-  (env `OPENROUTER_MODEL`) and run the test script against it, or disable the fallback in production.
+- Text chat uses Cerebras and Groq with fixed model IDs.
+  Validate the two text providers separately from the ElevenLabs agent using the [chat checks](AI_CHAT.md).

@@ -72,13 +72,13 @@ Split: left = Mila avatar with pulsing voice wave. Right = 3 tech pillars with l
 
 ### 3 Pillars (with partner logos)
 ```
-  🤖 Claude AI (Anthropic)        →  Streaming financial coaching, 3 languages
+  🤖 Cerebras + Groq              →  Streaming financial coaching, 3 languages
   🎙️ ElevenLabs Voice            →  Mila reads every single word, on every page
   ⛓️ Solana Devnet (NFT Mint)    →  Real on-chain certificates of achievement
 ```
 
 ### Speaker Script
-*"CoachFI introduces Mila — powered by Claude Haiku for real AI coaching, by ElevenLabs so she speaks to you in your language, and by Solana so your achievements are permanent and verifiable on-chain. This isn't a chatbot. This is a coach with a voice, a memory, and a blockchain wallet."*
+*"CoachFI introduces Mila — powered by GPT-OSS 120B for real AI coaching, by ElevenLabs so she speaks to you in your language, and by Solana so your achievements are permanent and verifiable on-chain. This isn't a chatbot. This is a coach with a voice, a memory, and a blockchain wallet."*
 
 ---
 
@@ -94,7 +94,7 @@ Split: left = Mila avatar with pulsing voice wave. Right = 3 tech pillars with l
 ┌──────────────────────┐  ┌──────────────────────┐  ┌──────────────────────┐
 │ 🩺 Financial Health  │  │ 🤖 AI Coach Chat      │  │ 📚 Learn + SRS Quiz  │
 │    Check             │  │                       │  │                       │
-│ 12 questions →       │  │ Ask anything. Claude  │  │ 8-stage learning path │
+│ 12 questions →       │  │ Ask Mila. GPT-OSS     │  │ 8-stage learning path │
 │ Score 0–100 +        │  │ streams the answer.   │  │ Spaced repetition.   │
 │ shareable card       │  │ Mila reads it aloud.  │  │ Daily challenge.     │
 └──────────────────────┘  └──────────────────────┘  └──────────────────────┘
@@ -117,7 +117,7 @@ Split: left = Mila avatar with pulsing voice wave. Right = 3 tech pillars with l
 ```
 
 ### Speaker Script
-*"Here's what's actually built and running. A Financial Health Check that gives you a score and explains every answer by voice. An AI coach that streams Claude's response and ElevenLabs reads it aloud immediately. An 8-stage learning path with spaced repetition and daily challenges. NFT certificates minted on Solana. A global leaderboard. A Kids Mode with animated savings jars. A DeFi Yield Vault teaching compound interest through a Kamino simulation. And a B2B portal for six institution types — banks, brokers, schools, exchanges. 19 pages. All working."*
+*"Here's what's actually built and running. A Financial Health Check that gives you a score and explains every answer by voice. An AI coach that streams a GPT-OSS 120B response with optional ElevenLabs narration. An 8-stage learning path with spaced repetition and daily challenges. NFT certificates minted on Solana. A global leaderboard. A Kids Mode with animated savings jars. A DeFi Yield Vault teaching compound interest through a Kamino simulation. And a B2B portal for six institution types — banks, brokers, schools, exchanges. 19 pages. All working."*
 
 ---
 
@@ -166,7 +166,7 @@ Dark system diagram. Arrows from CoachFI to each service. Partner logos.
         ┌────────────────────────┼────────────────────────┐
         ↓                        ↓                        ↓                    ↓
   ┌──────────┐          ┌──────────────┐         ┌──────────────┐    ┌──────────────┐
-  │  Claude  │          │  ElevenLabs  │         │   Solana     │    │  Supabase    │
+  │ GPT-OSS  │          │  ElevenLabs  │         │   Solana     │    │  Supabase    │
   │  Haiku   │          │  TTS + Voice │         │   Devnet     │    │  Postgres    │
   │ Streaming│          │    API       │         │  NFT Mint    │    │ Leaderboard  │
   └──────────┘          └──────────────┘         └──────────────┘    └──────────────┘
@@ -185,7 +185,7 @@ Dark system diagram. Arrows from CoachFI to each service. Partner logos.
 ```
 
 ### Speaker Script
-*"The stack: Next.js 15 App Router, Claude Haiku for AI, ElevenLabs for voice, Solana Devnet for NFTs, Supabase for the leaderboard. 19 fully working pages. WCAG 2.2 accessibility. PWA — installable on any phone. Three active languages, six more already translated and ready to ship."*
+*"The stack: Next.js 15 App Router, GPT-OSS 120B for AI, ElevenLabs for voice, Solana Devnet for NFTs, Supabase for the leaderboard. 19 fully working pages. WCAG 2.2 accessibility. PWA — installable on any phone. Three active languages, six more already translated and ready to ship."*
 
 ---
 
@@ -218,13 +218,13 @@ Left: TAM pyramid glowing purple. Right: 3-phase timeline.
 **Time: 2:48 – 3:00**
 
 ### Layout
-Full-bleed. CoachFI logo centered. ElevenLabs + Solana + Anthropic badges. One line. One URL.
+Full-bleed. CoachFI logo centered. ElevenLabs + Solana + GPT-OSS 120B badges. One line. One URL.
 
 ### Content
 ```
          CoachFI is live. Mila is ready.
 
-    [ElevenLabs] [Powered by Solana] [Claude by Anthropic]
+    [ElevenLabs] [Powered by Solana] [GPT-OSS 120B]
 
          Ask her anything. She'll answer.
 
@@ -263,7 +263,7 @@ Full-bleed. CoachFI logo centered. ElevenLabs + Solana + Anthropic badges. One l
 ### Demo A — Mila speaks (30 sec, zero risk)
 1. Open `/coach`
 2. Type: *"Explain compound interest in one sentence"*
-3. Claude streams the answer → ElevenLabs reads it aloud automatically
+3. Mila streams the answer. Demonstrate voice playback if enabled.
 4. Say: *"She typed it AND said it. No button needed."*
 
 ### Demo B — NFT Mint (45 sec, medium risk)
@@ -284,7 +284,7 @@ Full-bleed. CoachFI logo centered. ElevenLabs + Solana + Anthropic badges. One l
 
 | | Duolingo Finance | Khan Academy | ChatGPT | CoachFI |
 |---|---|---|---|---|
-| Streaming AI coach | ❌ | ❌ | ✅ | ✅ Claude |
+| Streaming AI coach | ❌ | ❌ | ✅ | ✅ GPT-OSS |
 | Voice reads every page | ❌ | ❌ | ❌ | ✅ ElevenLabs |
 | On-chain certificates | ❌ | ❌ | ❌ | ✅ Solana NFT |
 | Multilingual AI (3+) | ❌ | ❌ | Partial | ✅ EN/PL/JA |
@@ -305,7 +305,7 @@ Full-bleed. CoachFI logo centered. ElevenLabs + Solana + Anthropic badges. One l
 > Meet Mila. She'll change how you think about money.
 
 **B2B angle:**
-> The white-label AI coach for financial institutions. Powered by Claude + ElevenLabs + Solana.
+> The white-label AI coach for financial institutions. Powered by GPT-OSS 120B + ElevenLabs + Solana.
 
 **Hook:**
 > 4.3 billion people need a financial coach. We built one. She talks back.

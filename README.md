@@ -81,7 +81,7 @@ Coach FI is a calm educational platform for financial confidence, saving habits 
 | **Financial Crisis Plan** | Adult-only hidden/conditional path with emergency contacts, local support search, debt-help steps and copyable request templates. |
 | **Job Recovery** | Conditional income-recovery path after job or business loss: paste CV, name strengths, prepare a LinkedIn/network message and use job portals. |
 | **Learning Path** | 8 stages: Mindset → Saving Habit → Inflation → Credit → Emergency Fund → Investing → Retirement → Family Plan. |
-| **AI Coach** | Mila uses Claude Haiku when `ANTHROPIC_API_KEY` is configured, OpenRouter when `OPENROUTER_API_KEY` is configured, and falls back to predefined replies when neither is available. |
+| **AI Coach** | Mila streams GPT-OSS 120B through Cerebras, with Groq as a fallback. See [chat configuration](docs/AI_CHAT.md). |
 | **Premium Voice Trial** | Product direction: limited 7-day Mila Voice Coach trial, then Premium Family with fair-use controls for AI/TTS/OCR. |
 | **Quiz** | 4 questions with instant feedback, tokens and read-aloud support. |
 | **Rewards & NFT** | Tokens + certificate cards + real Metaplex Core mint on Solana Devnet, with mock fallback when API/wallet are not ready. |
@@ -111,7 +111,7 @@ Coach FI uses Solana for:
 - Mock transaction hash only in fallback
 - Coach FI Tokens (local state)
 - All user data (no backend)
-- AI Coach Mila uses predefined replies only when `ANTHROPIC_API_KEY` / `OPENROUTER_API_KEY` are missing or the API does not respond
+- Live chat needs either `CEREBRAS_API_KEY` or `GROQ_API_KEY`. Set both for redundancy. The public status check only reports whether a key is configured.
 
 ---
 
@@ -246,7 +246,7 @@ A detailed guide is in `docs/API_SETUP.md`.
 
 | Integration | Route | Notes |
 |---|---|---|
-| Anthropic / OpenRouter | `/api/chat` | Claude Haiku for Mila, OpenRouter as fallback, predefined replies when both missing |
+| Cerebras / Groq | `/api/chat` | GPT-OSS 120B with one fallback attempt before any answer text is sent |
 | ElevenLabs TTS | `/api/tts` | Real voice for short scripts, `speechSynthesis` fallback |
 | ElevenLabs ConvAI | widget | Set `NEXT_PUBLIC_ELEVENLABS_AGENT_ID` to your own agent |
 | Supabase | `/api/leaderboard` | Table schema in `supabase/leaderboard.sql` |

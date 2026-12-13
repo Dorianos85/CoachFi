@@ -1,7 +1,6 @@
 # Coach FI API setup
 
-Coach FI is wired to five external services. The app keeps working without them, but those
-features use local/mock fallback until keys are configured.
+Each service below has its own configuration. Local exercises are available without model keys.
 
 ## 1. Prepare env
 
@@ -13,33 +12,24 @@ copy .env.example .env.local
 
 Never share `.env.local` and never paste API keys into chat.
 
-## 2. Anthropic Claude for Mila
+## 2. Cerebras for Mila
 
-Required:
-
-```bash
-ANTHROPIC_API_KEY=
-ANTHROPIC_MODEL=claude-haiku-4-5-20251001
-ANTHROPIC_MAX_TOKENS=256
-```
-
-`/api/chat` streams Claude responses when the user grants AI Coach consent.
-Without the key, Coach FI tries OpenRouter if configured and otherwise falls back to predefined educational replies.
-If the Anthropic account has no available credits, the route also falls back to predefined replies so the demo does not crash.
-
-## 3. OpenRouter AI fallback/provider
-
-Optional:
+Set these variables on the server in development and in the Vercel project for Preview and Production.
 
 ```bash
-OPENROUTER_API_KEY=
-OPENROUTER_MODEL=openrouter/auto
-OPENROUTER_MAX_TOKENS=256
-AI_PROVIDER=
+CEREBRAS_API_KEY=
+CHAT_MAX_COMPLETION_TOKENS=2048
 ```
 
-By default `/api/chat` tries Anthropic first, then OpenRouter. Set `AI_PROVIDER=openrouter`
-to try OpenRouter first.
+`/api/chat` streams GPT-OSS 120B responses after AI Coach consent. The optional token limit includes reasoning and defaults to 2048, with a ceiling of 4096.
+
+## 3. Groq fallback
+
+```bash
+GROQ_API_KEY=
+```
+
+Configure both keys for redundancy. Groq handles eligible failures before the first answer text, or runs directly if the Cerebras key is absent. Without both keys, live chat returns a configuration error. Redeploy after changing variables. See [Mila chat](AI_CHAT.md) for timeouts, safeguards and a controlled Preview test.
 
 ## 4. ElevenLabs voice
 

@@ -1,4 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
+import { createChatResponse } from "@/lib/chat-provider";
 
 import {
   assertSameOrigin,
@@ -11,22 +11,10 @@ import { enforceLimits, limitExceededResponse } from "@/lib/ratelimit";
 import { ChatHistoryError, sanitizeChatHistory, sanitizeChatMessage, type ChatTurn } from "@/lib/server/chat-history";
 import { aiDisabled, chatRules } from "@/lib/server/limits";
 import { getMilaSystemPrompt } from "@/lib/mila/systemPrompt";
-import { getNumberEnv, getOptionalEnv } from "@/lib/server-env";
+import { hasConfiguredEnv } from "@/lib/server-env";
 
-const DEFAULT_ANTHROPIC_MODEL = "claude-haiku-4-5-20251001";
-// Pinned, cheap fallback model. Router ids (openrouter/auto etc.) may pick an expensive model.
-const DEFAULT_OPENROUTER_MODEL = "anthropic/claude-haiku-4.5";
-const DEFAULT_MAX_TOKENS = 400;
-const MAX_TOKENS_CEILING = 600;
-
-function getOpenRouterModel() {
-  const configured = getOptionalEnv("OPENROUTER_MODEL");
-  if (!configured || configured.startsWith("openrouter/") || !configured.includes("/")) {
-    if (configured) console.warn("[chat] OPENROUTER_MODEL must be an explicit provider/model id; using", DEFAULT_OPENROUTER_MODEL);
-    return DEFAULT_OPENROUTER_MODEL;
-  }
-  return configured;
-}
+export const runtime = "nodejs";
+export const maxDuration = 60;
 
 type ChatPayload = {
   message?: unknown;
@@ -39,15 +27,6 @@ type NormalizedChat = {
   message: string;
   safeHistory: ChatTurn[];
   locale?: string;
-};
-
-type OpenRouterResponse = {
-  choices?: Array<{
-    message?: {
-      content?: string | Array<{ text?: string }>;
-    };
-  }>;
-  error?: { message?: string };
 };
 
 const GENERIC_FALLBACK: LocalizedMap<string> = {
@@ -108,12 +87,8 @@ function normalizePayload(payload: ChatPayload): NormalizedChat | null {
   return {
     message,
     safeHistory,
-    locale: typeof payload.locale === "string" ? payload.locale : undefined,
+    locale: typeof payload.locale === "string" && Object.hasOwn(localeClaudeLanguage, payload.locale) ? payload.locale : undefined,
   };
-}
-
-function getSystemPrompt(locale: string | undefined) {
-  return getMilaSystemPrompt(locale);
 }
 
 function getSafeLocale(locale: string | undefined): Locale {
@@ -139,92 +114,9 @@ function createFallbackResponse(chat: NormalizedChat) {
   return new Response(createFallbackText(chat), {
     headers: {
       "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-cache",
+      "Cache-Control": "no-store",
       "X-CoachFI-Provider": "fallback",
       "X-CoachFI-Model": "predefined",
-    },
-  });
-}
-
-async function createAnthropicResponse(apiKey: string, chat: NormalizedChat) {
-  const client = new Anthropic({ apiKey });
-  const model = getOptionalEnv("ANTHROPIC_MODEL") ?? DEFAULT_ANTHROPIC_MODEL;
-  const maxTokens = getNumberEnv("ANTHROPIC_MAX_TOKENS", DEFAULT_MAX_TOKENS, 64, MAX_TOKENS_CEILING);
-
-  const message = await client.messages.create({
-    model,
-    max_tokens: maxTokens,
-    system: getSystemPrompt(chat.locale),
-    messages: [
-      ...chat.safeHistory, // last 6 turns for context, keeps costs low
-      { role: "user", content: chat.message },
-    ],
-    stream: false,
-  });
-
-  const reply = message.content
-    .map((block) => (block.type === "text" ? block.text : ""))
-    .join("")
-    .trim();
-
-  if (!reply) throw new Error("Anthropic empty response");
-
-  return new Response(reply, {
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-cache",
-      "X-CoachFI-Provider": "anthropic",
-      "X-CoachFI-Model": model,
-    },
-  });
-}
-
-async function createOpenRouterResponse(apiKey: string, chat: NormalizedChat) {
-  const model = getOpenRouterModel();
-  const maxTokens = getNumberEnv("OPENROUTER_MAX_TOKENS", DEFAULT_MAX_TOKENS, 64, MAX_TOKENS_CEILING);
-
-  const res = await fetch("https://openrouter.ai/api/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      Authorization: `Bearer ${apiKey}`,
-      "Content-Type": "application/json",
-      "HTTP-Referer": getOptionalEnv("NEXT_PUBLIC_APP_URL") ?? "http://localhost:3000",
-      "X-Title": "Coach FI",
-    },
-    body: JSON.stringify({
-      model,
-      max_tokens: maxTokens,
-      messages: [
-        { role: "system", content: getSystemPrompt(chat.locale) },
-        ...chat.safeHistory,
-        { role: "user", content: chat.message },
-      ],
-    }),
-    signal: AbortSignal.timeout(20_000),
-  });
-
-  if (!res.ok) {
-    const errorText = await res.text();
-    console.error("[openrouter]", res.status, errorText.slice(0, 300));
-    throw new Error("OpenRouter error");
-  }
-
-  const data = (await res.json()) as OpenRouterResponse;
-  const content = data.choices?.[0]?.message?.content;
-  const reply = Array.isArray(content)
-    ? content.map((item) => item.text ?? "").join("")
-    : content;
-
-  if (!reply?.trim()) {
-    throw new Error("OpenRouter empty response");
-  }
-
-  return new Response(reply, {
-    headers: {
-      "Content-Type": "text/plain; charset=utf-8",
-      "Cache-Control": "no-cache",
-      "X-CoachFI-Provider": "openrouter",
-      "X-CoachFI-Model": model,
     },
   });
 }
@@ -254,42 +146,22 @@ export async function POST(req: Request) {
 
     if (aiDisabled()) return createFallbackResponse(chat);
 
-    const preferredProvider = getOptionalEnv("AI_PROVIDER");
-    const anthropicApiKey = getOptionalEnv("ANTHROPIC_API_KEY");
-    const openRouterApiKey = getOptionalEnv("OPENROUTER_API_KEY");
-
-    // Only paid calls count against the shared budgets; the canned fallback is free.
-    if (anthropicApiKey || openRouterApiKey) {
+    // One user request consumes one unit, including a possible failover.
+    if (hasConfiguredEnv("CEREBRAS_API_KEY") || hasConfiguredEnv("GROQ_API_KEY")) {
       const decision = await enforceLimits(chatRules(req));
       if (!decision.ok) return limitExceededResponse(decision, "Chat limit reached. Please try again later.");
     }
 
-    const providers =
-      preferredProvider === "openrouter"
-        ? [
-            openRouterApiKey ? () => createOpenRouterResponse(openRouterApiKey, chat) : null,
-            anthropicApiKey ? () => createAnthropicResponse(anthropicApiKey, chat) : null,
-          ]
-        : [
-            anthropicApiKey ? () => createAnthropicResponse(anthropicApiKey, chat) : null,
-            openRouterApiKey ? () => createOpenRouterResponse(openRouterApiKey, chat) : null,
-          ];
-
-    for (const provider of providers) {
-      if (!provider) continue;
-      try {
-        return await provider();
-      } catch (error) {
-        console.error("[chat/provider]", error);
-      }
-    }
-
-    return createFallbackResponse(chat);
+    return await createChatResponse(req, [
+      { role: "system", content: getMilaSystemPrompt(chat.locale) },
+      ...chat.safeHistory,
+      { role: "user", content: chat.message },
+    ], chat.locale);
   } catch (err) {
     if (err instanceof SyntaxError || (err instanceof Error && err.message === "Payload too large")) {
       return jsonError("Invalid payload", 400);
     }
-    console.error("[chat/route]", err);
+    console.error(JSON.stringify({ event: "chat.error", error_category: "internal" }));
     return Response.json({ error: "Chat failed", fallback: true }, { status: 500 });
   }
 }

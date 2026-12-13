@@ -25,11 +25,11 @@ Verified locally:
 
 Current integration status:
 
-- Anthropic: configured.
+- Verify `CEREBRAS_API_KEY` in Preview and Production.
 - ElevenLabs TTS: configured.
 - ElevenLabs ConvAI public widget: reachable.
 - ElevenLabs signed ConvAI URL: blocked by missing `convai_write` permission.
-- OpenRouter: key missing.
+- Verify `GROQ_API_KEY` in both environments.
 - Supabase leaderboard: missing URL/key.
 - Solana mint: key configured but mint authority needs devnet SOL.
 
@@ -133,7 +133,7 @@ Before public beta:
 - Trial and premium copy show limits, price, renewal date and cancellation path clearly.
 - Crisis Plan and Job Recovery are hidden from main nav and trigger only from low score or explicit help.
 - Supabase leaderboard configured or hidden.
-- OpenRouter configured or docs say Anthropic-only.
+- [Test the primary and fallback routes in Preview](AI_CHAT.md).
 - Devnet mint authority funded or certificate mint hidden.
 - ElevenLabs agent permission clarified.
 - Mode gate implemented.

@@ -49,8 +49,8 @@ const PRIVACY_COPY: LocalizedMap<PrivacyCopy> = {
           "Account (if you sign in): sign-in by email is handled by Coinbase Developer Platform, which also creates an embedded wallet for you. We store your email, display name and wallet addresses with your account in our database (Supabase).",
           "Health Check (if you're signed in): your answers — income, expenses, savings, debt, cash and goal — and your score are saved to your account in Supabase so you can see your progress on other devices.",
           "Progress sync (if you're signed in): lesson progress, streaks, review cards, points, certificates and your consent history are saved in Supabase.",
-          "AI chat (only with the AI coach consent on): the text you type and up to six recent messages are sent to Anthropic to generate Mila's reply. If Anthropic is unavailable, the same text may be sent through OpenRouter, which passes it to another AI model provider.",
-          "Voice conversations (only with the AI coach and voice consents on): when you talk to Mila, your microphone audio and the conversation transcript are streamed to ElevenLabs to run the conversation. [ElevenLabs retention period — to be confirmed in the ElevenLabs settings.]",
+          "With AI coach consent, we send your question and up to six recent messages to Cerebras to generate Mila's reply. If Cerebras is not configured or a temporary failure occurs, Groq may receive the same text.",
+          "Voice conversations (only with the AI coach and voice consents on): when you talk to Mila, your microphone audio and the conversation transcript are streamed to ElevenLabs to run the conversation.",
           "Read-aloud: when you use a read-aloud button, that text is sent to ElevenLabs to create audio.",
           "Leaderboard (only if you opt in): your display name, score and streak are saved in Supabase and shown to other users.",
           "Certificates (only if you opt in): your wallet address and certificate details are written to a public Solana test network. Blockchain records can be public and permanent.",
@@ -79,7 +79,7 @@ const PRIVACY_COPY: LocalizedMap<PrivacyCopy> = {
         items: [
           "On your device: until you delete it or clear your browser data.",
           "Account data in Supabase: while your account is active, and deleted within [retention period — to be completed] after you ask us to delete your account.",
-          "AI and voice providers keep data according to their own retention settings: [Anthropic, OpenRouter and ElevenLabs retention — to be confirmed].",
+          "We have not confirmed how long Cerebras, Groq and ElevenLabs retain the information they receive.",
           "Data written to a blockchain can't be deleted.",
         ],
       },
@@ -112,7 +112,7 @@ const PRIVACY_COPY: LocalizedMap<PrivacyCopy> = {
     ],
     providersTitle: "Service providers",
     providersText:
-      "Supabase (database), Coinbase Developer Platform (sign-in and embedded wallets), Anthropic (AI chat), OpenRouter (AI chat fallback), ElevenLabs (voice conversations and read-aloud), Vercel (hosting), Upstash (beta invite-code counters) and the Solana test network (public certificates). [Data processing agreements, processing regions and retention for each provider — to be confirmed.]",
+      "Supabase (database), Coinbase Developer Platform (sign-in and embedded wallets), Cerebras (AI chat), Groq (AI chat fallback), ElevenLabs (voice conversations and read-aloud), Vercel (hosting), Upstash (beta invite-code counters) and the Solana test network (public certificates). We have yet to confirm each provider's processing agreement, regions and retention periods.",
   },
   pl: {
     eyebrow: "Prywatność i dane",
@@ -127,7 +127,7 @@ const PRIVACY_COPY: LocalizedMap<PrivacyCopy> = {
           "Dane lokalne: imię lub pseudonim, cel finansowy, postępy, seria, ustawienia głosu, język i zgody.",
           "Diagnoza finansowa: kwoty (dochód, wydatki, oszczędności, dług, gotówka, cel) i wynik są liczone w przeglądarce, a po zalogowaniu zapisywane na Twoim koncie w bazie danych (Supabase).",
           "Konto i synchronizacja (po zalogowaniu): logowanie e-mailem obsługuje Coinbase Developer Platform, który tworzy też portfel. W Supabase zapisujemy e-mail, nazwę, adresy portfela, postępy, serie, punkty, certyfikaty i historię zgód.",
-          "Czat AI (tylko ze zgodą na AI): treść pytania i do sześciu ostatnich wiadomości trafiają do Anthropic, a gdy Anthropic jest niedostępny — przez OpenRouter do innego dostawcy modelu.",
+          "Po wyrażeniu zgody na czat AI Twoje pytanie i do sześciu ostatnich wiadomości wysyłamy do Cerebras. Gdy brakuje konfiguracji Cerebras lub wystąpi przejściowy błąd, tę samą treść może otrzymać Groq.",
           "Rozmowa głosowa (tylko ze zgodą na AI i głos): dźwięk z mikrofonu i transkrypcja rozmowy są przesyłane do ElevenLabs. Odczyt na głos: tekst z ekranu trafia do ElevenLabs po kliknięciu przycisku odczytu.",
           "Hosting: aplikacja działa na Vercel (adres IP, typ przeglądarki, logi). Upstash (Redis) może liczyć kody zaproszeń do bety.",
           "Ranking: nazwa wyświetlana, wynik i seria są wysyłane do Supabase tylko po wyrażeniu zgody.",
@@ -167,7 +167,7 @@ const PRIVACY_COPY: LocalizedMap<PrivacyCopy> = {
     ],
     providersTitle: "Dostawcy zewnętrzni",
     providersText:
-      "Supabase (baza danych), Coinbase Developer Platform (logowanie i portfele), Anthropic (czat AI), OpenRouter (zapasowy czat AI), ElevenLabs (rozmowy głosowe i odczyt), Vercel (hosting), Upstash (liczniki kodów zaproszeń) i sieć testowa Solana (publiczne certyfikaty). [Umowy powierzenia, regiony przetwarzania i okresy retencji — do potwierdzenia.] Nie sprzedajemy danych osobowych i nie wyświetlamy reklam.",
+      "Supabase (baza danych), Coinbase Developer Platform (logowanie i portfele), Cerebras (czat AI), Groq (zapasowy czat AI), ElevenLabs (rozmowy głosowe i odczyt), Vercel (hosting), Upstash (liczniki kodów zaproszeń) i sieć testowa Solana (publiczne certyfikaty). Nie potwierdziliśmy jeszcze umów powierzenia, regionów przetwarzania ani okresów przechowywania danych u poszczególnych dostawców. Nie sprzedajemy danych osobowych i nie wyświetlamy reklam.",
   },
   ja: {
     eyebrow: "プライバシーとデータ",
@@ -181,7 +181,7 @@ const PRIVACY_COPY: LocalizedMap<PrivacyCopy> = {
       { title: "権利", items: ["ローカルデータをエクスポートできます。", "ローカルデータを削除できます。", "本番前に管理者情報と手続きを追加します。"] },
     ],
     providersTitle: "外部プロバイダー",
-    providersText: "Anthropic、ElevenLabs、Supabase、Solana Devnet と統合できます。本番前に契約、地域、保存期間を確認してください。",
+    providersText: "Cerebras、Groq、ElevenLabs、Supabase、Solana Devnet と統合できます。本番前に契約、地域、保存期間を確認してください。",
   },
   es: {
     eyebrow: "Privacidad y datos",
@@ -212,8 +212,8 @@ const PRIVACY_COPY: LocalizedMap<PrivacyCopy> = {
           "Cuenta (si inicias sesión): el inicio de sesión por correo lo gestiona Coinbase Developer Platform, que también crea una billetera integrada para ti. Guardamos tu correo, tu nombre visible y las direcciones de tu billetera con tu cuenta en nuestra base de datos (Supabase).",
           "Chequeo de salud financiera (si iniciaste sesión): tus respuestas —ingresos, gastos, ahorros, deudas, efectivo y meta— y tu puntuación se guardan en tu cuenta en Supabase para que veas tu progreso en otros dispositivos.",
           "Sincronización del progreso (si iniciaste sesión): el progreso de las lecciones, las rachas, las tarjetas de repaso, los puntos, los certificados y tu historial de consentimientos se guardan en Supabase.",
-          "Chat con IA (solo con el consentimiento del coach de IA activado): el texto que escribes y hasta seis mensajes recientes se envían a Anthropic para generar la respuesta de Mila. Si Anthropic no está disponible, el mismo texto puede enviarse a través de OpenRouter, que lo pasa a otro proveedor de modelos de IA.",
-          "Conversaciones de voz (solo con los consentimientos de coach de IA y de voz activados): cuando hablas con Mila, el audio de tu micrófono y la transcripción se transmiten a ElevenLabs para mantener la conversación. [Plazo de conservación de ElevenLabs — pendiente de confirmar en su configuración.]",
+          "Con tu consentimiento para el chat con IA, enviamos tu pregunta y hasta seis mensajes recientes a Cerebras. Si Cerebras no está configurado o se produce un error temporal, Groq puede recibir el mismo texto.",
+          "Conversaciones de voz (solo con los consentimientos de coach de IA y de voz activados): cuando hablas con Mila, el audio de tu micrófono y la transcripción se transmiten a ElevenLabs para mantener la conversación.",
           "Lectura en voz alta: cuando usas un botón de lectura, ese texto se envía a ElevenLabs para crear el audio.",
           "Clasificación (solo si la activas): tu nombre visible, tu puntuación y tu racha se guardan en Supabase y otros usuarios pueden verlos.",
           "Certificados (solo si los activas): la dirección de tu billetera y los datos del certificado se escriben en una red de prueba pública de Solana. Los registros en blockchain pueden ser públicos y permanentes.",
@@ -242,7 +242,7 @@ const PRIVACY_COPY: LocalizedMap<PrivacyCopy> = {
         items: [
           "En tu dispositivo: hasta que los borres o limpies los datos del navegador.",
           "Datos de la cuenta en Supabase: mientras tu cuenta esté activa, y se borran en un plazo de [plazo — pendiente de completar] después de que nos pidas eliminar tu cuenta.",
-          "Los proveedores de IA y voz conservan los datos según su propia configuración: [conservación de Anthropic, OpenRouter y ElevenLabs — pendiente de confirmar].",
+          "No hemos confirmado durante cuánto tiempo Cerebras, Groq y ElevenLabs conservan la información que reciben.",
           "Los datos escritos en una blockchain no se pueden borrar.",
         ],
       },
@@ -275,7 +275,7 @@ const PRIVACY_COPY: LocalizedMap<PrivacyCopy> = {
     ],
     providersTitle: "Proveedores de servicios",
     providersText:
-      "Supabase (base de datos), Coinbase Developer Platform (inicio de sesión y billeteras integradas), Anthropic (chat con IA), OpenRouter (respaldo del chat con IA), ElevenLabs (conversaciones de voz y lectura en voz alta), Vercel (alojamiento), Upstash (contadores de códigos de invitación de la beta) y la red de prueba de Solana (certificados públicos). [Acuerdos de tratamiento de datos, regiones y conservación de cada proveedor — pendientes de confirmar.]",
+      "Supabase (base de datos), Coinbase Developer Platform (inicio de sesión y billeteras integradas), Cerebras (chat con IA), Groq (respaldo del chat con IA), ElevenLabs (conversaciones de voz y lectura en voz alta), Vercel (alojamiento), Upstash (contadores de códigos de invitación de la beta) y la red de prueba de Solana (certificados públicos). Aún no hemos confirmado los acuerdos, las regiones de tratamiento ni los plazos de conservación de cada proveedor.",
   },
   fr: {
     eyebrow: "Confidentialité et données",
@@ -325,7 +325,7 @@ const PRIVACY_COPY: LocalizedMap<PrivacyCopy> = {
     ],
     providersTitle: "Fournisseurs externes",
     providersText:
-      "L'application peut s'intégrer à Anthropic, ElevenLabs, Supabase et Solana Devnet. Avant la mise en production, confirmez pour chaque fournisseur les régions de traitement, les accords de sous-traitance, la durée de conservation et les transferts internationaux.",
+      "L'application peut s'intégrer à Cerebras, Groq, ElevenLabs, Supabase et Solana Devnet. Avant la mise en production, confirmez pour chaque fournisseur les régions de traitement, les accords de sous-traitance, la durée de conservation et les transferts internationaux.",
   },
   zh: {
     eyebrow: "隐私与数据",
@@ -375,7 +375,7 @@ const PRIVACY_COPY: LocalizedMap<PrivacyCopy> = {
     ],
     providersTitle: "外部服务商",
     providersText:
-      "本应用可与 Anthropic、ElevenLabs、Supabase 和 Solana Devnet 集成。上线前，请逐一确认各服务商的处理地区、数据处理协议、保留期限和跨境传输。",
+      "本应用可与 Cerebras、Groq、ElevenLabs、Supabase 和 Solana Devnet 集成。上线前，请逐一确认各服务商的处理地区、数据处理协议、保留期限和跨境传输。",
   },
   hi: {
     eyebrow: "गोपनीयता और डेटा",
@@ -425,7 +425,7 @@ const PRIVACY_COPY: LocalizedMap<PrivacyCopy> = {
     ],
     providersTitle: "बाहरी प्रदाता",
     providersText:
-      "ऐप Anthropic, ElevenLabs, Supabase और Solana Devnet के साथ जुड़ सकता है। प्रोडक्शन से पहले हर प्रदाता के लिए प्रोसेसिंग क्षेत्र, डेटा प्रोसेसिंग समझौते, डेटा रखने की अवधि और अंतरराष्ट्रीय ट्रांसफ़र की पुष्टि करें।",
+      "ऐप Cerebras, Groq, ElevenLabs, Supabase और Solana Devnet के साथ जुड़ सकता है। प्रोडक्शन से पहले हर प्रदाता के लिए प्रोसेसिंग क्षेत्र, डेटा प्रोसेसिंग समझौते, डेटा रखने की अवधि और अंतरराष्ट्रीय ट्रांसफ़र की पुष्टि करें।",
   },
   "pt-BR": {
     eyebrow: "Privacidade e dados",
@@ -475,7 +475,7 @@ const PRIVACY_COPY: LocalizedMap<PrivacyCopy> = {
     ],
     providersTitle: "Provedores externos",
     providersText:
-      "O app pode se integrar à Anthropic, ElevenLabs, Supabase e Solana Devnet. Antes da produção, confirme com cada provedor as regiões de tratamento, os contratos de tratamento de dados, a retenção e as transferências internacionais.",
+      "O app pode se integrar à Cerebras, Groq, ElevenLabs, Supabase e Solana Devnet. Antes da produção, confirme com cada provedor as regiões de tratamento, os contratos de tratamento de dados, a retenção e as transferências internacionais.",
   },
   tr: {
     eyebrow: "Gizlilik ve veriler",
@@ -525,7 +525,7 @@ const PRIVACY_COPY: LocalizedMap<PrivacyCopy> = {
     ],
     providersTitle: "Harici sağlayıcılar",
     providersText:
-      "Uygulama Anthropic, ElevenLabs, Supabase ve Solana Devnet ile entegre olabilir. Canlıya geçmeden önce her sağlayıcı için işleme bölgelerini, veri işleme sözleşmelerini, saklama sürelerini ve uluslararası aktarımları doğrula.",
+      "Uygulama Cerebras, Groq, ElevenLabs, Supabase ve Solana Devnet ile entegre olabilir. Canlıya geçmeden önce her sağlayıcı için işleme bölgelerini, veri işleme sözleşmelerini, saklama sürelerini ve uluslararası aktarımları doğrula.",
   },
 };
 

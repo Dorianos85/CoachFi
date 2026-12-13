@@ -52,7 +52,7 @@ User promise:
 ### Working
 - Next.js 15 app router.
 - TypeScript build passes.
-- Anthropic Claude chat route is configured.
+- Mila streams GPT-OSS 120B through Cerebras with Groq as fallback.
 - ElevenLabs TTS route is configured.
 - ElevenLabs ConvAI public widget is reachable.
 - Local tokens, streaks, SRS and learning progress work through localStorage.
@@ -73,7 +73,7 @@ User promise:
 
 ### Needs configuration before distribution
 - Supabase leaderboard is not configured yet.
-- OpenRouter fallback is not configured yet.
+- Live provider access needs verification per deployment.
 - Solana mint authority needs devnet SOL.
 - ElevenLabs signed ConvAI URL requires an API key with `convai_write` permission.
 
@@ -254,8 +254,8 @@ Every external service must fail gracefully.
 
 | Service | Primary | Fallback |
 |---|---|---|
-| Anthropic | Streaming coach reply | OpenRouter or safe error/fallback copy |
-| OpenRouter | Optional AI fallback | Anthropic first if configured |
+| Cerebras | Primary GPT-OSS 120B stream | One Groq attempt on eligible failures before output |
+| Groq | Backup GPT-OSS 120B stream or sole configured provider | Safe error when no provider can answer |
 | ElevenLabs TTS | MP3 stream | Browser speechSynthesis |
 | ElevenLabs ConvAI | Signed URL/public widget | Text chat page |
 | Open Banking/AIS | Read-only account/subaccount balances through licensed provider | Manual balance entry and reminders |
@@ -296,7 +296,7 @@ Priority order:
 7. Add share cards for score, daily challenge and level-up.
 8. Configure billing provider or mock entitlement for demo.
 9. Configure Supabase leaderboard only if it supports the premium loop.
-10. Add OpenRouter fallback key.
+10. Verify [chat configuration and controlled failover](AI_CHAT.md).
 11. Fund Solana Devnet mint authority.
 12. Request/enable ElevenLabs `convai_write` permission.
 13. Hide experimental tools from main nav if they distract from the diagnosis-to-plan loop.
