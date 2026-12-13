@@ -153,6 +153,28 @@ describe("/api/mila-token", () => {
     expect((await first.json()).signedUrl).toContain("token=qa");
     expect((await call()).status).toBe(429);
   });
+
+  it("uses the same agent on the US host when the global host returns 404", async () => {
+    vi.stubEnv("NODE_ENV", "production");
+    vi.stubEnv("NEXT_PUBLIC_ELEVENLABS_AGENT_ID", "agent_test");
+    vi.stubEnv("ELEVENLABS_API_KEY", "qa-eleven");
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const calls: URL[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (url: string) => {
+      const request = new URL(url);
+      if (request.pathname.endsWith("/widget")) return Response.json({ widget_config: {} });
+      calls.push(request);
+      return request.hostname === "api.elevenlabs.io"
+        ? new Response(null, { status: 404 })
+        : Response.json({ signed_url: "wss://api.us.elevenlabs.io/v1/convai/conversation?token=qa" });
+    }));
+    const { GET } = await import("../../app/api/mila-token/route");
+    const response = await GET(new Request(`${ORIGIN}/api/mila-token`, { headers: { "sec-fetch-site": "same-origin" } }));
+    expect(response.status).toBe(200);
+    expect((await response.json()).signedUrl).toContain("api.us.elevenlabs.io");
+    expect(calls.map(request => request.hostname)).toEqual(["api.elevenlabs.io", "api.us.elevenlabs.io"]);
+    expect(calls.every(request => request.searchParams.get("agent_id") === "agent_test")).toBe(true);
+  });
 });
 
 describe("/api/mint-nft", () => {
