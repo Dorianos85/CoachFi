@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
 import { pickLocalized, type LocalizedMap } from "@/lib/i18n";
 import { cn } from "@/lib/utils";
+import { MilaFace } from "./MilaFace";
 
 interface MilaAvatarProps {
   className?: string;
@@ -31,8 +32,6 @@ const avatarCopy: LocalizedMap<{ speaking: string; idle: string }> = {
   tr: { speaking: "Mila konuşuyor", idle: "Mila AI finans koçu avatarı" },
 };
 
-const NEUTRAL_FRAME = "/brand/mila/mila-head-neutral.svg";
-const TALK_FRAME = "/brand/mila/mila-head-talk.svg";
 // DESIGN.md §2.3: talking swaps the talk and neutral frames at ~7 fps.
 const MOUTH_FRAME_MS = 1000 / 7;
 
@@ -61,11 +60,7 @@ export function MilaAvatar({ className, isSpeaking = false, size = "md" }: MilaA
         className
       )}
     >
-      <img
-        src={isSpeaking && mouthOpen ? TALK_FRAME : NEUTRAL_FRAME}
-        alt=""
-        className="h-full w-full object-contain p-[8%]"
-      />
+      <MilaFace talking={isSpeaking && mouthOpen} className="h-full w-full p-[8%]" />
     </div>
   );
 }

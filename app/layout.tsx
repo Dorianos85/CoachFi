@@ -3,6 +3,7 @@ import { Noto_Sans, Nunito } from "next/font/google";
 
 import { AppNavigation } from "@/components/AppNavigation";
 import { MilaVoiceFab } from "@/components/MilaVoiceAgent";
+import { publicPages, siteUrl } from "@/lib/seo";
 
 import "./globals.css";
 import { Providers } from "./providers";
@@ -22,9 +23,9 @@ const notoSans = Noto_Sans({
 });
 
 export const metadata: Metadata = {
-  title: "Coach FI - Financial Education",
-  description:
-    "Build saving habits, understand inflation, investing and long-term financial confidence with AI coach Mila.",
+  metadataBase: new URL(siteUrl),
+  title: { default: "Coach FI · Learn personal finance with Mila", template: "%s | Coach FI" },
+  description: publicPages["/"].description,
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -40,13 +41,6 @@ export const metadata: Metadata = {
     title: "Coach FI",
   },
   formatDetection: { telephone: false },
-  openGraph: {
-    type: "website",
-    title: "Coach FI - Financial Education",
-    description:
-      "Learn saving, credit and investing through simulations, quizzes and daily steps with AI coach Mila.",
-    siteName: "Coach FI",
-  },
 };
 
 export const viewport: Viewport = {

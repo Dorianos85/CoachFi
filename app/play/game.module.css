@@ -48,7 +48,7 @@
 .modal[data-won=true] button {margin-top:8px}
 .modal button.change {background:none; color:#4a248a; box-shadow:none; padding:3px 12px; min-height:44px; margin-top:4px; font-size:14px}
 .tip {font-size:15px; padding:8px; line-height:1.3; min-height:64px}
-.tip img {width:44px;height:44px}
+.tip svg {width:44px;height:44px}
 .controls {margin:0 auto 15px; justify-content:center}
 .controls button {touch-action:manipulation}
 .bonus {margin:10px auto; width:fit-content}
@@ -75,7 +75,7 @@
   .roster button {display:flex;align-items:center;gap:3px;padding:4px;font-size:12px}
   .portrait {width:33%;height:40px;margin:0}
   .controls button {font-size:12px}
-  .tip img {width:36px;height:36px}
+  .tip svg {width:36px;height:36px}
   .modal {width:94%}
   .top h1 {font-size:18px}
 }
@@ -89,7 +89,7 @@
   .home,.player {max-width:60px}
   .food {max-width:32px}
   .tip {min-height:36px;padding:2px;font-size:12px}
-  .tip img {width:30px;height:30px}
+  .tip svg {width:30px;height:30px}
   .controls {margin-bottom:6px}
   .modal[data-won=true] {padding:6px}
   .modal strong {font-size:16px}

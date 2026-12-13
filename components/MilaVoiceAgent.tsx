@@ -4,6 +4,7 @@ import Script from "next/script";
 import { Mic, X } from "lucide-react";
 import { usePathname, useRouter } from "next/navigation";
 import { useMode } from "@/context/ModeContext";
+import { isSavingGuide } from "@/lib/seo";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
@@ -428,7 +429,7 @@ function clickStartCall(widget: HTMLElement, startLabel: string) {
 export function MilaVoiceFab() {
   const { mode } = useMode();
   const pathname = usePathname();
-  if (mode !== "adult" || pathname === "/kids" || pathname === "/play") return null;
+  if (mode !== "adult" || pathname === "/kids" || pathname === "/play" || isSavingGuide(pathname)) return null;
   return <AdultVoiceFab />;
 }
 

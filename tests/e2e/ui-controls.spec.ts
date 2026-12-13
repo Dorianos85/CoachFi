@@ -30,7 +30,7 @@ test("language switcher opens, shows flags and changes the UI language", async (
   await page.getByRole("option", { name: /Polski/ }).click();
 
   await expect(page.getByRole("button", { name: /Język: Polski/ })).toBeVisible();
-  await expect(page.getByRole("heading", { name: /Masz dochód/ })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Finanse od podstaw z Milą" })).toBeVisible();
 
   await page.reload();
   await expect(page.getByRole("button", { name: /Język: Polski/ })).toBeVisible();

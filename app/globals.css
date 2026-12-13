@@ -446,6 +446,10 @@ body:has([role="dialog"][aria-modal="true"]) .notification-banner { visibility:h
 /* Mode switcher (components/ModeSwitcherBar.tsx). It slides off the bottom of the screen while the
    page scrolls down; transform only, so the layout never changes height. The bar carries the
    active mode's data-theme, so the tokens below resolve to that mode's palette. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-mila-eyes] { transition: transform 110ms ease-out; }
+}
+
 .mode-switcher-dock {
   transition: transform 250ms ease;
   will-change: transform;
