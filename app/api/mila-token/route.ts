@@ -2,7 +2,6 @@ import { assertSameOrigin, jsonError } from "@/lib/api-security";
 import { getMilaAgentId } from "@/lib/mila-voice";
 import { enforceLimits, limitExceededResponse } from "@/lib/ratelimit";
 import { aiDisabled, milaTokenRules } from "@/lib/server/limits";
-import { resolveMilaVoice } from "@/lib/server/mila-voice";
 
 const NO_STORE = { "Cache-Control": "no-store" };
 let warnedDevFallback = false;
@@ -22,18 +21,23 @@ async function loadWidgetConfig(agentId: string) {
 }
 
 async function getSignedUrl(agentId: string, apiKey: string) {
+  const query = new URLSearchParams({ agent_id: agentId });
   try {
-    const res = await fetch(
-      // The former underscore path is retired. Keep this in sync with ElevenLabs' public API.
-      `https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=${encodeURIComponent(agentId)}`,
-      { headers: { "xi-api-key": apiKey }, cache: "no-store", signal: AbortSignal.timeout(4000) }
-    );
-    if (!res.ok) {
-      console.error("[mila-token] signed URL request failed", res.status);
-      return "";
+    const signal = AbortSignal.timeout(5000);
+    // Same agent and key, across the two supported US/default API hosts.
+    for (const host of ["api.elevenlabs.io", "api.us.elevenlabs.io"]) {
+      const res = await fetch(`https://${host}/v1/convai/conversation/get-signed-url?${query}`, {
+        headers: { "xi-api-key": apiKey }, cache: "no-store", signal, redirect: "error",
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { signed_url?: unknown };
+        return typeof data.signed_url === "string" ? data.signed_url : "";
+      }
+      void res.body?.cancel().catch(() => {});
+      console.error("[mila-token] signed URL request failed", host, res.status);
+      if (res.status !== 404) break;
     }
-    const data = (await res.json()) as { signed_url?: unknown };
-    return typeof data.signed_url === "string" ? data.signed_url : "";
+    return "";
   } catch {
     console.error("[mila-token] signed URL request failed");
     return "";
@@ -63,7 +67,7 @@ export async function GET(req: Request) {
   if (!decision.ok) return limitExceededResponse(decision, "Mila voice limit reached. Please try again later.");
 
   // Widget and read-aloud must use the same verified existing agent.
-  const agentId = (await resolveMilaVoice())?.agentId ?? getMilaAgentId();
+  const agentId = getMilaAgentId();
   if (!agentId) return jsonError("Agent not configured", 503);
 
   const apiKey = process.env.ELEVENLABS_API_KEY?.trim();

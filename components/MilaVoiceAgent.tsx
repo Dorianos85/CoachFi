@@ -930,9 +930,20 @@ function AdultVoiceFab() {
               </span>
             </button>
             {callStatus ? (
-              <p role="status" aria-live="polite" className="max-w-[280px] rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-text shadow-lg">
-                {callStatus}
-              </p>
+              <div className="max-w-[280px] rounded-2xl bg-white px-4 py-3 text-sm font-semibold text-text shadow-lg">
+                <p role="status" aria-live="polite">
+                  {callStatus === t.common.error
+                    ? (locale === "pl" ? "Nie udało się połączyć z rozmową na żywo." : "Couldn't connect to the live voice session.")
+                    : callStatus}
+                </p>
+                {callStatus === t.common.error && <a
+                  href="/coach?voice=1#mila-chat-input"
+                  className="mt-1 inline-flex min-h-11 items-center gap-2 font-black text-primary underline"
+                >
+                  <Mic size={16} aria-hidden />
+                  {locale === "pl" ? "Rozmawiaj w czacie Mili" : "Continue in Mila’s chat"}
+                </a>}
+              </div>
             ) : null}
           </div>
         </div>

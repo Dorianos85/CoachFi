@@ -33,6 +33,7 @@ export default function CoachPage() {
   const ui = locale === "pl" || locale === "en" ? practice[locale] : null;
   const { hasOptionalConsent, openSettings } = useConsent();
   const aiEnabled = hasOptionalConsent("aiCoach");
+  const hasVoiceConsent = hasOptionalConsent("voice");
   const voiceEnabled = useRef(false);
   useEffect(() => { voiceEnabled.current = hasOptionalConsent("voice"); }, [hasOptionalConsent]);
   const { isPlaying: voicePlaying, currentText: spokenText, speak } = useVoice();
@@ -40,6 +41,7 @@ export default function CoachPage() {
   const [input, setInput] = useState("");
   const [isTyping, setIsTyping] = useState(false);
   const [speechError, setSpeechError] = useState<string | null>(null);
+  const [voiceEntry, setVoiceEntry] = useState(false);
   const pending = useRef<AbortController | null>(null);
   const mission = useRef<ChatMessage["puzzle"]>(undefined);
   const bottomRef = useRef<HTMLDivElement>(null);
@@ -72,6 +74,10 @@ export default function CoachPage() {
     setMessages(greeting.map((text) => ({ role: "coach", text })));
     if (mission.current) inputRef.current?.scrollIntoView({ block: "center" });
   }, [locale, ui, copy]);
+
+  useEffect(() => {
+    setVoiceEntry(new URLSearchParams(window.location.search).get("voice") === "1");
+  }, []);
 
   useEffect(() => {
     apiHistory.current = [];
@@ -300,6 +306,17 @@ export default function CoachPage() {
                 {speechError}
               </p>
             )}
+            {voiceEntry && (
+              <p className="mb-2 rounded-lg bg-area-mila px-3 py-2 text-sm font-semibold text-text">
+                {locale === "pl"
+                  ? speechSupported
+                    ? "Naciśnij mikrofon i zadaj pytanie. Przeglądarka przepisze je na tekst, a Mila odpowie swoim głosem po włączeniu zgód na AI i głos."
+                    : "Ta przeglądarka nie umożliwia dyktowania. Wpisz pytanie, a po włączeniu zgód na AI i głos usłyszysz odpowiedź Mili."
+                  : speechSupported
+                    ? "Tap the microphone and ask a question. Your browser transcribes it. Turn on AI and voice consent to hear Mila reply."
+                    : "Dictation is unavailable in this browser. Type a question and turn on AI and voice consent to hear Mila reply."}
+              </p>
+            )}
             <form
               onSubmit={(e) => { e.preventDefault(); sendMessage(input); }}
               className="flex gap-2"
@@ -307,7 +324,11 @@ export default function CoachPage() {
               {speechSupported && (
                 <button
                   type="button"
-                  onClick={() => { setSpeechError(null); isListening ? stopListening() : startListening(); }}
+                  onClick={() => {
+                    if (!hasVoiceConsent) { openSettings(); return; }
+                    setSpeechError(null);
+                    isListening ? stopListening() : startListening();
+                  }}
                   disabled={isTyping}
                   aria-label={locale === "pl" ? (isListening ? "Zatrzymaj" : "Mów do Mili") : (isListening ? "Stop" : "Talk to Mila")}
                   className={cn(
@@ -322,6 +343,7 @@ export default function CoachPage() {
               )}
               <input
                 ref={inputRef}
+                id="mila-chat-input"
                 maxLength={800}
                 type="text"
                 value={input}
