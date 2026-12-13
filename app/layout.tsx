@@ -1,30 +1,16 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans, Nunito } from "next/font/google";
 
 import { AppNavigation } from "@/components/AppNavigation";
 import { MilaVoiceFab } from "@/components/MilaVoiceAgent";
+import { publicPages, siteUrl } from "@/lib/seo";
 
 import "./globals.css";
 import { Providers } from "./providers";
 
-const nunito = Nunito({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-nunito",
-  display: "swap",
-  weight: ["400", "500", "600", "700", "800", "900"],
-});
-
-const notoSans = Noto_Sans({
-  subsets: ["latin", "latin-ext"],
-  variable: "--font-noto-sans",
-  display: "swap",
-  weight: ["400", "500", "600", "700", "800", "900"],
-});
-
 export const metadata: Metadata = {
-  title: "Coach FI - Financial Education",
-  description:
-    "Build saving habits, understand inflation, investing and long-term financial confidence with AI coach Mila.",
+  metadataBase: new URL(siteUrl),
+  title: { default: "Coach FI · Learn personal finance with Mila", template: "%s | Coach FI" },
+  description: publicPages["/"].description,
   manifest: "/manifest.webmanifest",
   icons: {
     icon: [
@@ -40,13 +26,6 @@ export const metadata: Metadata = {
     title: "Coach FI",
   },
   formatDetection: { telephone: false },
-  openGraph: {
-    type: "website",
-    title: "Coach FI - Financial Education",
-    description:
-      "Learn saving, credit and investing through simulations, quizzes and daily steps with AI coach Mila.",
-    siteName: "Coach FI",
-  },
 };
 
 export const viewport: Viewport = {
@@ -65,7 +44,6 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       lang="en"
       data-theme={designTheme}
       suppressHydrationWarning
-      className={`${nunito.variable} ${notoSans.variable}`}
     >
       <head>
         <script

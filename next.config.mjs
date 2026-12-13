@@ -66,7 +66,17 @@ const nextConfig = {
       { key: "Cross-Origin-Opener-Policy", value: "same-origin-allow-popups" },
     ];
 
-    return [{ source: "/(.*)", headers: securityHeaders }];
+    return [
+      { source: "/(.*)", headers: securityHeaders },
+      {
+        source: "/:surface(api|nft-metadata|achievement|avatar|cards|challenge|coach|crisis|health-check|inflation|partner|quiz|review|rewards|shopping|vault|voice-demo)/:rest*",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+      },
+      {
+        source: "/learn/:stage",
+        headers: [{ key: "X-Robots-Tag", value: "noindex, follow" }],
+      },
+    ];
   },
   webpack: (config, { isServer, webpack }) => {
     if (!isServer) {

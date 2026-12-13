@@ -45,6 +45,8 @@ import { ModeGate } from "@/components/ModeGate";
 import { ModeSwitcherBar } from "@/components/ModeSwitcherBar";
 
 import { Logo } from "@/components/Logo";
+import { PublicIntro } from "@/components/PublicIntro";
+import { guidePaths, isSavingGuide, publicPages } from "@/lib/seo";
 
 import { NotificationBanner } from "@/components/NotificationBanner";
 import { OnboardingModal } from "@/components/OnboardingModal";
@@ -379,6 +381,12 @@ const ACCESSIBILITY_STORAGE_KEY = "coachfi-accessibility-v1";
 const TEXT_SCALES: TextScale[] = ["normal", "large", "xlarge"];
 
 export function AppNavigation({ children }: { children: React.ReactNode }) {
+  const path = usePathname();
+  if (isSavingGuide(path)) return children;
+  return <AppShell>{children}</AppShell>;
+}
+
+function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const { locale, t } = useLanguage();
   const copy = getLocalizedContent(locale);
@@ -389,6 +397,8 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
   const childView = isKidsMode || pathname === "/kids";
   const sharedPage = ["/kids", "/play", "/privacy", "/terms", "/accessibility"].includes(pathname);
   const leaveAdultPage = isKidsMode && !sharedPage;
+  const publicPath = Object.hasOwn(publicPages, pathname) ? pathname as keyof typeof publicPages : undefined;
+  const showIntro = !!publicPath && !modeRecord;
   useEffect(() => {
     if (leaveAdultPage) router.replace("/kids");
   }, [leaveAdultPage, router]);
@@ -609,7 +619,9 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.2 }}
         >
-          {(modeLoaded ? !leaveAdultPage : sharedPage && pathname !== "/kids") && children}
+          {publicPath && showIntro
+            ? <PublicIntro path={publicPath} language={locale} begin={requiredAccepted ? openModeSettings : openSettings} />
+            : (modeLoaded ? !leaveAdultPage : sharedPage && pathname !== "/kids") && children}
         </motion.main>
       </div>
 
@@ -680,6 +692,9 @@ export function AppNavigation({ children }: { children: React.ReactNode }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {!childView && <Link href={locale === "pl" ? guidePaths.pl : guidePaths.en} className="font-bold text-primary hover:underline">
+              {locale === "pl" ? "Jak nauczyć dziecko oszczędzania?" : "How do you teach kids to save?"}
+            </Link>}
             <Link href="/terms" className="font-bold text-primary hover:underline">
               {footer.terms}
             </Link>

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { StoryId } from "@/lib/milaStories";
 import styles from "./Stage.module.css";
+import { MilaFace } from "./MilaFace";
 
 export function Stage({ scene, happy, children }: { scene: StoryId; happy: boolean; children: ReactNode }) {
   return (
@@ -29,7 +30,7 @@ export function Stage({ scene, happy, children }: { scene: StoryId; happy: boole
         {[[119,146],[202,92],[363,67],[408,141],[162,197],[306,23]].map(([x,y],i) =>
           <path key={x} transform={`translate(${x} ${y}) scale(${i%2 ? 0.7 : 1})`} fill={i%2 ? "#ffd46f" : "#fff"} d="M0-12Q2-2 11 0Q2 2 0 12Q-2 2-11 0Q-2-2 0-12" />)}
       </svg>
-      <img className={styles.mila} src={happy ? "/brand/mila/mila-happy.svg" : "/brand/mila/mila-talk.svg"} alt="" />
+      <MilaFace full happy={happy} className={styles.mila} />
       <div className={styles.copy}>{children}</div>
     </div>
   );

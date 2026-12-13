@@ -6,6 +6,7 @@ import { memo, useEffect, useRef, useState } from "react";
 import { Critter, Food, type Animal } from "@/components/animals/Critter";
 import { Habitat, Stash } from "@/components/animals/Habitat";
 import { Soundtrack } from "@/components/Soundtrack";
+import { MilaFace } from "@/components/MilaFace";
 import { useLanguage } from "@/context/LanguageContext";
 import { useMode } from "@/context/ModeContext";
 import { capacity, levels, move, startGame, tick } from "@/lib/reserves";
@@ -189,7 +190,7 @@ export default function Game() {
         </div>
         <div className={s.tip} role="status">
           {!ready && <span className="sr-only">{pl ? `Schowane ${field.saved} z ${goal}. Niesiesz ${field.carried}. ` : `Saved ${field.saved} of ${goal}. Carrying ${field.carried}. `}</span>}
-          <img alt="Mila" src={won || field.event === "save" ? "/brand/mila/mila-head-happy.svg" : "/brand/mila/mila-head-talk.svg"} width={50} height={50}/>
+          <MilaFace talking happy={won || field.event === "save"} className="shrink-0" />
           <span>{won ? (pl ? "Tak działa oszczędzanie. Co chcesz odłożyć na później?" : "That’s saving! What would you like to put aside for later?") :
             ready ? (pl ? "Wybierz bohatera. Stukaj w tory lub użyj strzałek." : "Choose a hero. Tap the lanes or use arrow keys.") :
             status === "paused" ? (pl ? "Masz czas! Strzałka w dół przenosi do schowka." : "Take your time! Down arrow takes you to the stash.") :

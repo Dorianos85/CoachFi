@@ -11,6 +11,7 @@ import { useConsent } from "@/context/ConsentContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useMode } from "@/context/ModeContext";
 import { pickLocalized, type LocalizedMap } from "@/lib/i18n";
+import { publicPages } from "@/lib/seo";
 
 const COPY: LocalizedMap<{
   eyebrow: string;
@@ -168,7 +169,7 @@ export function ModeGate() {
   function enterAdult() {
     if (!adultChecked) return;
     selectAdultMode();
-    if (!["/play", "/stories", "/coach"].includes(pathname)) router.push("/");
+    if (!["/play", "/stories", "/coach"].includes(pathname) && !(forcedOpen && Object.hasOwn(publicPages, pathname))) router.push("/");
   }
 
   function enterKids() {
