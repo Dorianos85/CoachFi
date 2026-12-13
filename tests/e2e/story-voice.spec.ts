@@ -11,7 +11,14 @@ test("story offers narration with separate voice consent and plays the current P
       version: "2026-05-10", acceptedAt: now, termsAccepted: true, privacyAccepted: true,
       optional: { aiCoach: false, voice: false, leaderboard: false, blockchain: false },
     }));
-    Object.defineProperty(HTMLMediaElement.prototype, "play", { configurable: true, value: () => Promise.resolve() });
+    class TestAudio {
+      volume = 1;
+      onended: (() => void) | null = null;
+      onerror: (() => void) | null = null;
+      play() { return Promise.resolve(); }
+      pause() {}
+    }
+    Object.defineProperty(window, "Audio", { configurable: true, value: TestAudio });
   });
   const read: Array<{ text: string; locale: string }> = [];
   await page.route("**/api/tts", route => {
