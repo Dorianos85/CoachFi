@@ -1,8 +1,8 @@
 "use client";
 
-import { ArrowRight, Check, MessageCircle, RotateCcw, Smile, Wallet, Trophy, Music, TrainFront, CakeSlice } from "lucide-react";
+import { ArrowRight, Check, MessageCircle, RotateCcw, Smile, Wallet, Trophy, Music, TrainFront, CakeSlice, Volume2 } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Stage } from "@/components/Stage";
 import { Soundtrack } from "@/components/Soundtrack";
 import stage from "@/components/Stage.module.css";
@@ -27,7 +27,8 @@ export default function Stories() {
 
 function Game({ lang }: { lang: "pl" | "en" }) {
   const pl = lang === "pl";
-  const { hasOptionalConsent } = useConsent();
+  const { hasOptionalConsent, openSettings } = useConsent();
+  const voiceEnabled = hasOptionalConsent("voice");
   const { stop, currentText } = useVoice();
   const [index, setIndex] = useState(0);
   const [picks, setPicks] = useState<number[]>([]);
@@ -51,6 +52,18 @@ function Game({ lang }: { lang: "pl" | "en" }) {
       : (pl ? "Do celu brakuje " : "Fun points to go · ") + (story.minFun - fun)
     : round.title;
   const line = feedback ? choices[choices.length - 1].feedback : round.prompt;
+  const narrationStop = useRef(stop);
+  narrationStop.current = stop;
+  const narrationActive = useRef(false);
+  narrationActive.current = currentText === line;
+
+  useEffect(() => () => {
+    if (narrationActive.current) narrationStop.current();
+  }, []);
+
+  useEffect(() => {
+    if (!voiceEnabled && currentText === line) stop();
+  }, [voiceEnabled, currentText, line, stop]);
 
   function advance() {
     if (currentText === line) stop();
@@ -107,9 +120,23 @@ function Game({ lang }: { lang: "pl" | "en" }) {
           <div className={s.heading}>
             {won ? <Trophy size={26}/> : <span>{roundIndex+1}/{story.rounds.length}</span>}
             <h2>{title}</h2>
-            {hasOptionalConsent("voice") && <VoiceButton text={line} locale={lang} />}
           </div>
           <p>{line}</p>
+          <div className={s.narration}>
+            {voiceEnabled ? (
+              <VoiceButton
+                text={line}
+                locale={lang}
+                variant="pill"
+                label={pl ? "Posłuchaj Mili" : "Listen to Mila"}
+                className="min-h-11 px-4 text-sm"
+              />
+            ) : (
+              <button type="button" className={s.enableVoice} onClick={openSettings}>
+                <Volume2 size={17} aria-hidden />{pl ? "Włącz głos Mili" : "Enable Mila’s voice"}
+              </button>
+            )}
+          </div>
           {!feedback ? <div className={s.options}>
             {round.choices.map(({ label, cost, fun }, i) =>
               <button key={i} onClick={() => choose(i)}>

@@ -16,6 +16,9 @@
 .turn {display:grid; gap:14px; line-height:1.5}
 .heading h2 {font-size:clamp(21px,3vw,27px); font-weight:900; line-height:1.1; flex:1}
 .heading span {font-weight:900; color:var(--cf-grape)}
+.narration {display:flex; align-items:center}
+.enableVoice {display:inline-flex; align-items:center; gap:8px; min-height:44px; padding:0 16px; border:1px solid var(--cf-border-subtle); border-radius:999px; color:var(--cf-grape); font-size:14px; font-weight:900}
+.enableVoice:hover {border-color:var(--cf-grape); background:var(--cf-area-learn)}
 .options {display:grid; grid-template-columns:repeat(2,1fr); gap:12px}
 .options button,.secondary {border:2px solid var(--cf-border-subtle); border-radius:16px; text-align:left; padding:16px; font-weight:900}
 .options span {display:flex; align-items:center; gap:10px; margin-top:7px; color:var(--cf-grape); font-size:15px}

@@ -24,7 +24,8 @@ async function loadWidgetConfig(agentId: string) {
 async function getSignedUrl(agentId: string, apiKey: string) {
   try {
     const res = await fetch(
-      `https://api.elevenlabs.io/v1/convai/conversation/get_signed_url?agent_id=${encodeURIComponent(agentId)}`,
+      // The former underscore path is retired. Keep this in sync with ElevenLabs' public API.
+      `https://api.elevenlabs.io/v1/convai/conversation/get-signed-url?agent_id=${encodeURIComponent(agentId)}`,
       { headers: { "xi-api-key": apiKey }, cache: "no-store", signal: AbortSignal.timeout(4000) }
     );
     if (!res.ok) {
