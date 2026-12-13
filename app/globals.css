@@ -2,6 +2,7 @@
 @import "../styles/coachfi/tokens.css";
 @import "../styles/coachfi/channels.css";
 @import "../styles/coachfi/aliases.css";
+@import "../styles/coachfi/fonts.css";
 
 @tailwind base;
 @tailwind components;
@@ -9,6 +10,8 @@
 
 :root {
   color-scheme: light;
+  --font-nunito: "Nunito Local";
+  --font-noto-sans: "Noto Sans Local";
   --font-ui: var(--font-nunito), var(--font-noto-sans), "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
 }
 
